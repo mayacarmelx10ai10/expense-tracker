@@ -661,7 +661,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.0 · 15.11';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.1 · 29.11';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -727,8 +727,8 @@ function budgetBlock() {
   if (!isLive()) return `<p class="sp">אחרי החיבור אפשר לבחור לאיזו עמודה בגיליון להתייחס. שינוי חל רק מהחודש הבא.</p>`;
   const c = S.budgetCfg;
   if (!c) return `<p class="sp">טוען…</p>`;
-  if (c.format === 2) return `<p class="sp">האפליקציה קוראת את סכום התקציב של כל סעיף מעמודה אחת בלשונית "התקציב" בגיליון. אפשר לבחור מאיזו.</p>
-    <div class="selw"><select id="cfgCol" class="sel">${c.columns.map(x => `<option value="${x.col}" ${x.col === c.current ? 'selected' : ''}>${esc(x.header)} (עמודה ${x.col})</option>`).join('')}</select></div>
+  if (c.format === 2) return `<p class="sp">האפליקציה קוראת את סכום התקציב של כל סעיף מעמודה אחת בלשונית "התקציב" בגיליון. אפשר לבחור מאיזו עמודה, לפי הכותרת שלה בגיליון.</p>
+    <div class="selw"><select id="cfgCol" class="sel">${c.columns.map(x => `<option value="${x.col}" ${x.col === c.current ? 'selected' : ''}>${esc(x.header)}${x.col === 'F' ? ' (ברירת מחדל)' : ''}</option>`).join('')}</select></div>
     <p class="sp">שינוי חל מהחודש הבא. החודש הנוכחי והחודשים שעברו נשארים כמו שהיו.</p>
     <button class="btn sm" data-act="saveCol">שמירה</button>`;
   const sel = c.pending ? c.pending.col : c.current;
