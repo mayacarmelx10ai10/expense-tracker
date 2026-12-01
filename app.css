@@ -641,3 +641,7 @@ button:not([disabled]):active,.btn:not([disabled]):active{transform:scale(.96);f
 .mdd{flex:none}
 .mdd select{width:auto;padding-left:22px}
 .mdd::after{left:2px}
+
+/* הבועית "הפקדתי / הופקד" לא נשברת לכמה שורות */
+.chk{white-space:nowrap;flex:none;min-width:max-content}
+.chk.on{border-radius:999px}
