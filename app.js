@@ -203,6 +203,15 @@ function renderConn() {
     <p class="cn-sub">${done ? (c.empty ? 'הגיליון מוכן. השלב הבא: להגדיר בו את התקציב.' : 'מעכשיו כל הוצאה שמזינים נכנסת לגיליון, וכל שינוי בגיליון מופיע כאן.') : ''}</p></div>`;
 }
 
+/* חיבור בהדבקת קישור לא מביא שם: מבקשים אותו מגוגל פעם אחת ושומרים */
+function ensureName() {
+  if (S.cfg.sheetId && !S.cfg.sheetName && !ensureName.t) {
+    ensureName.t = 1;
+    call('fileTitle').then(r => { if (r && r.name) { S.cfg.sheetName = r.name; LS.set('cfg', S.cfg); render(); } }).catch(() => {}).finally(() => { ensureName.t = 0; });
+  }
+  return '';
+}
+
 async function connectFlow(quiet) {   // quiet: אחרי יצירת גיליון חדש אין מה "לחבר", רק טוענים בשקט (בלי מסך חיבור ובלי המתנות)
   const wait = ms => new Promise(r => quiet ? r() : setTimeout(r, ms));
   const R = () => { if (!quiet) renderConn(); };
@@ -444,6 +453,24 @@ function nav() {
 }
 
 const EMPTY_ART = '<svg class="noexp" viewBox="0 0 120 84" width="108" height="76" aria-hidden="true"><rect x="8" y="10" width="104" height="66" rx="12" fill="none" stroke="currentColor" stroke-width="4"/><path d="M8 30 H112" stroke="currentColor" stroke-width="4"/><path d="M22 56 H46" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M18 74 L102 8" stroke="#FAF8F4" stroke-width="10" stroke-linecap="round"/><path d="M18 74 L102 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';   // כרטיס אשראי עם קו: אין הוצאות
+/* מה יצר את המגולגל: חודשים קודמים של הסעיף, וההוצאות בכל חודש */
+function carryPanel(item) {
+  const v = S.carryV;
+  if (!v || v.key !== item.key || v.month !== S.month) return '';
+  if (v.loading) return '<div class="cpan"><p class="why">טוענת…</p></div>';
+  if (v.err) return `<div class="cpan"><p class="why">${esc(v.err)}</p></div>`;
+  const d = v.data, ms = d.months.filter(m => m.budget || m.carryIn || m.spent || m.entries.length);
+  const mn = m => MONTHS[(m - 1) % 12];
+  return `<div class="cpan"><p class="why">כך נוצר המגולגל. בכל חודש: תקציב ועוד מה שהגיע מקודם, פחות מה שהוצא.</p>
+  ${d.opening ? `<div class="cmr"><span>יתרה מהקובץ הקודם</span><b class="num">${fmt(d.opening)}</b></div>` : ''}
+  ${ms.map(m => `<div class="cmo"><div class="cmh"><b>${esc(mn(m.month))}</b><span class="num">עבר הלאה ${fmt(m.carryOut)}</span></div>
+    <div class="cmr"><span>תקציב</span><span class="num">${fmt(m.budget)}</span></div>
+    ${m.carryIn ? `<div class="cmr"><span>הגיע מקודם</span><span class="num">${fmt(m.carryIn)}</span></div>` : ''}
+    <div class="cmr"><span>הוצאתי</span><span class="num">${fmt(m.spent)}</span></div>
+    ${m.entries.map(e => `<div class="cme"><span>${esc(String(e.dt).slice(8, 10) + '/' + String(e.dt).slice(5, 7))}${e.note ? ' · ' + esc(e.note) : ''}${(e.tags || []).length ? ' · ' + esc(e.tags.join(', ')) : ''}</span><span class="num">${fmt(e.amount)}</span></div>`).join('')}</div>`).join('') || '<p class="why">אין חודשים קודמים להצגה.</p>'}
+  <div class="cmr tot"><b>מגולגל לחודש הזה</b><b class="num">${fmt(d.total)}</b></div></div>`;
+}
+
 function detail() {
   const f = findItem(S.detailKey);
   if (!f) { S.screen = 'home'; return home(); }
@@ -464,7 +491,8 @@ function detail() {
     <div class="ln thick"><i style="width:${v.st === 'over' ? 100 : Math.min(100, eff > 0 ? item.spent / eff * 100 : (item.spent > 0 ? 100 : 0))}%;background:${v.st === 'over' ? 'var(--pink)' : 'var(--ink)'}"></i></div>
     ${item.carry ? `<p class="cx">${item.carry > 0 ? `נשארו <span class="num">${fmt(item.carry)}</span> מהחודש הקודם, והם התווספו לתקציב החודש.` : `היה חוסר של <span class="num">${fmt(-item.carry)}</span> בחודש הקודם, והוא הופחת מהתקציב החודש.`}</p>` : ''}
     ${left < 0 && ruleFor(item.key) === 'aside' ? '<p class="cx neg">הסעיף בחריגה, ולכן אי אפשר להפקיד. ההפקדה תחכה עד שיהיה פלוס.</p>' : ''}
-    <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<div><small>מגולגל</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></div>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
+    <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<button class="cdet ${S.carryV && S.carryV.key === item.key && S.carryV.month === S.month ? 'on' : ''}" data-act="carryOpen" data-k="${esc(item.key)}"><small>מגולגל ${icon('arrow-down-s')}</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></button>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
+    ${carryPanel(item)}
     ${(() => {
       const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - Math.max(0, item.carry || 0), can = dueAmt > 0.005 && ruleFor(item.key) === 'aside' && ((S.curYm && S.ym < S.curYm) || showSummary() === 'now');
       if (d) return `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(d.amt)}</b> · ${esc(d.day)}${item.carry > 0.005 ? `<small style="display:block">בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></small>` : ''}</span><button class="lnk" data-act="undepo" data-k="${esc(item.key)}">ביטול</button></div>`;
@@ -616,7 +644,7 @@ function settings() {
   ${T('הגיליון שלי')}
   <section class="sc2">
     <div class="sh2">${icon('file-excel-2')}<b>הקובץ בדרייב</b></div>
-    <div class="fname">${esc(S.cfg.sheetName || S.cfg.sheetId)}</div>
+    ${ensureName() || ''}<div class="fname">${esc(S.cfg.sheetName || S.cfg.sheetId)}</div>
     <div class="status"><span class="dot ${S.error ? 'bad' : 'ok'}"></span><b>${S.error ? 'יש בעיית חיבור' : 'מחובר'}</b></div>
     <p class="sp">סנכרון אחרון: ${esc(when)} · החודש מתחיל ביום ${S.startDay}</p>
     <p class="sp">בגיליון כותבים את התקציב ועורכים סעיפים. את ההוצאות מוסיפים מהאפליקציה.</p>
@@ -662,7 +690,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.9 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.10 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -1021,6 +1049,11 @@ async function act(a, t) {
   switch (a) {
     case 'tab': S.tab = v; render(); break;
     case 'period': S.period = v; render(); break;
+    case 'carryOpen': {
+      if (S.carryV && S.carryV.key === k && S.carryV.month === S.month) { S.carryV = null; render(); break; }
+      S.carryV = { key: k, month: S.month, loading: true }; render();
+      call('carryDetail', { month: S.month, key: k, rules: S.eomRules, decisions: S.decisions }).then(r => { S.carryV = { key: k, month: S.month, data: r }; render(); }).catch(e => { S.carryV = { key: k, month: S.month, err: 'לא הצלחתי לטעון: ' + (e.message || '') }; render(); });
+      break; }
     case 'tagF': S.tagF = S.tagF === v ? '' : v; render(); break;
     case 'prev': if (prevMonth()) load(prevMonth()); break;
     case 'next': if (nextMonth()) load(nextMonth()); break;

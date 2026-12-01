@@ -645,3 +645,9 @@ button:not([disabled]):active,.btn:not([disabled]):active{transform:scale(.96);f
 /* הבועית "הפקדתי / הופקד" לא נשברת לכמה שורות */
 .chk{white-space:nowrap;flex:none;min-width:max-content}
 .chk.on{border-radius:999px}
+
+.cdet{background:color-mix(in srgb,var(--c) 40%,#fff);border:0;border-radius:14px;padding:var(--s3);text-align:start;font:inherit;color:inherit;cursor:pointer}
+.cdet small{display:flex;align-items:center;gap:2px}.cdet.on{outline:2px solid var(--ink)}
+.cpan{margin-top:var(--s3);background:#fff;border:1px solid var(--line,#e8e2d6);border-radius:14px;padding:var(--s3)}
+.cmo{border-top:1px solid var(--line,#e8e2d6);padding:var(--s2) 0}.cmh{display:flex;justify-content:space-between;margin-bottom:4px}
+.cmr,.cme{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0}.cme{font-size:13px;color:var(--ink-2);padding-inline-start:12px}.cmr.tot{border-top:1px solid var(--line,#e8e2d6);margin-top:6px;padding-top:8px}

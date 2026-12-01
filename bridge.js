@@ -401,6 +401,29 @@
     }
     return { fixed: cf, variable: cv };
   }
+  /* מה יצר את הגלגול של סעיף אחד: חודש אחרי חודש (תקציב, מה שהגיע מקודם, מה שהוצא, מה שעבר הלאה) וההוצאות של כל חודש */
+  async function carryDetail(mod, mo, key, opts) {
+    const order = monthOrder(mod), cur = finMonth(cfg.now(), mod.startDay), tIdx = order.indexOf(mo), cIdx = order.indexOf(cur);
+    const lim = Math.max(0, Math.min(tIdx, cIdx < 0 ? tIdx : cIdx));
+    const rules = (opts && opts.rules) || {}, dec = (opts && opts.decisions) || {}, op = mod.opening || {};
+    const k = parseKey(key), j = k.n, isVar = k.isVar;
+    let c = num(op[key]);
+    const out = { opening: c, months: [], total: 0 };
+    let rows = []; if (mod.v2) rows = await getVals(q(SHEETS.LOG) + '!A2:M20000');
+    for (let i = 0; i < lim; i++) {
+      const m = order[i], ym = ymFor(mod, m), bud = await budgets(mod, ym), act = await actuals(mod, m);
+      if (!act) continue;
+      const bg = ((isVar ? bud.variable : bud.fixed)[j]) || 0, ac = ((isVar ? act.variable : act.fixed)[j]) || 0;
+      const decided = dec[ym] && dec[ym][key], rule = decided || rules[key];
+      let carryOut = 0;
+      if (bg > 0 || c !== 0) { const R = (bg + c) - ac; if (rule === 'carry' || rule === 'aside') carryOut = R; else if (rule === 'ask' && !decided) carryOut = R < 0 ? R : 0; }
+      const ents = rows.filter(r => String(r[L.KEY]) === key && Number(r[L.MONTH]) === m).map(r => ({ id: String(r[L.ID]), dt: String(r[L.DT]), amount: num(r[L.AMOUNT]), note: String(r[L.NOTE] || ''), tags: String(r[L.TAGS] || '').split(',').map(trim).filter(Boolean) })).sort((x, y) => x.dt.localeCompare(y.dt));
+      out.months.push({ month: m, ym: ym, budget: Math.round(bg * 100) / 100, carryIn: Math.round(c * 100) / 100, spent: Math.round(ac * 100) / 100, carryOut: Math.round(carryOut * 100) / 100, entries: ents });
+      c = carryOut;
+    }
+    out.total = Math.round(c * 100) / 100;
+    return out;
+  }
   async function budget(month, opts) {
     const mod = await model(), now = cfg.now();
     const curMonth = finMonth(now, mod.startDay), mo = month || curMonth, ym = ymFor(mod, mo);
@@ -698,7 +721,9 @@
       case 'ping': return ping();
       case 'budget': return budget(p.month, p);
       case 'entries': return entries(p.month);
+      case 'fileTitle': { const i = await api('', { params: { fields: 'properties.title' } }); return { name: (i.properties && i.properties.title) || '' }; }
       case 'settings': return settings();
+      case 'carryDetail': { const mod = await model(); return carryDetail(mod, Number(p.month), String(p.key), p); }
       case 'prefs': return prefs();
       case 'setPrefs': return setPrefs(p.prefs);
       case 'prefsBackup': { await ensureSheet(SHEETS.SETTINGS, SETTINGS_HEADER); const v = await getVals(q(SHEETS.SETTINGS) + '!G2:G2'); let o = null; try { o = v[0] && v[0][0] ? JSON.parse(v[0][0]) : null; } catch (e) { o = null; } return { ok: true, prefs: o }; }
