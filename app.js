@@ -560,8 +560,8 @@ function eomSummary() {   // מה שהוגדר עם וי, ואם יש סעיפי
   const c = eomCounts(), total = eomItems().reduce((n, [, gs]) => n + gs.reduce((m, g) => m + g.items.length, 0), 0), unsel = total - c.carry - c.aside - c.ask;
   const lines = [['carry', 'לגלגל לחודש הבא'], ['aside', 'לשים בצד'], ['ask', 'לשאול']].filter(([k]) => c[k] > 0);
   if (!lines.length && !unsel) return '<p class="sp" style="margin-top:0">עוד לא הוגדרו סעיפים.</p>';
-  const rows = lines.map(([k, t]) => `<div class="eol"><i class="ri-checkbox-circle-fill"></i><b class="tg">${t}</b><b class="cn">${cnt(c[k])}</b></div>`);
-  if (unsel > 0) rows.push(`<div class="eol bad"><i class="ri-close-circle-fill"></i><b class="tg">${unsel === 1 ? 'לא נבחר' : 'לא נבחרו'}</b><b class="cn">${cnt(unsel)}</b></div>`);
+  const rows = lines.map(([k, t]) => `<div class="eol"><i class="ri-checkbox-circle-fill"></i><b class="tg">${t}</b><b class="ecn">${cnt(c[k])}</b></div>`);
+  if (unsel > 0) rows.push(`<div class="eol bad"><i class="ri-close-circle-fill"></i><b class="tg">${unsel === 1 ? 'לא נבחר' : 'לא נבחרו'}</b><b class="ecn">${cnt(unsel)}</b></div>`);
   return `<div class="eoml">${rows.join('')}</div>`;
 }
 function eomRows() {
@@ -662,7 +662,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.7 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.8 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
