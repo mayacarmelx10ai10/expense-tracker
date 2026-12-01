@@ -244,8 +244,8 @@ async function pickSheet() {
     }).build().setVisible(true);
 }
 
-/* הייבוא מקובץ קיים מוסתר מהלקוחות. כדי להפעיל אותו בשבילך: localStorage.setItem('showImport','1') ורענון */
-const SHOW_IMPORT = (() => { try { return localStorage.getItem('showImport') === '1'; } catch (e) { return false; } })();
+/* הייבוא מקובץ קיים מוסתר מהלקוחות. כדי להפעיל אותו בשבילך: לפתוח את האפליקציה עם ?import בסוף הכתובת */
+const SHOW_IMPORT = (() => { try { return /[?&]import\b/.test(location.search) || localStorage.getItem('showImport') === '1'; } catch (e) { return false; } })();
 const monthSeq = () => (S.ord && S.ord.length ? S.ord : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
 const prevMonth = () => { const q = monthSeq(), i = q.indexOf(S.month); return i > 0 ? q[i - 1] : null; };
 const nextMonth = () => { const q = monthSeq(), i = q.indexOf(S.month); return i >= 0 && i < q.length - 1 ? q[i + 1] : null; };
@@ -661,7 +661,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.2 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.3 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
