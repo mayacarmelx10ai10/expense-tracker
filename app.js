@@ -278,6 +278,7 @@ async function load(month, silent) {
       S.entries = Demo.entries().filter(e => finMonth(parseDT(e.dt), b.startDay) === b.month);
     }
   } catch (err) {
+    if (S.wiz) { S.loading = false; return; }   // טעינה שהתחילה לפני האשף: שגיאה שלה לא רלוונטית למסך ההקמה
     if (err.code === 'auth') { S.needAuth = true; S.error = null; }
     else S.error = err instanceof TypeError ? 'אין חיבור לגיליון כרגע.' : err.code === 'access' ? 'אין גישה לגיליון. בחרי אותו שוב בהגדרות.' : 'שגיאה מהגיליון: ' + err.message;
     const c = isLive() && LS.get('cache', null);
@@ -661,7 +662,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.4 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.5 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
