@@ -165,7 +165,7 @@
   }
 
   /* ---------- הפורמט החדש: האפליקציה קוראת רק לשוניות קלט (התקציב, היומן, ההגדרות) ולא תאי נוסחה ---------- */
-  let healed = null;
+  let healed = null, healedInc = null;
   async function model2() {
     const v = await batchVals([q(SHEETS.ITEMS) + '!A1:I500', q(SHEETS.SETTINGS) + '!A2:C60']);
     const settingsRows = v[1], setting = name => { const r = settingsRows.find(x => trim(x[0]) === name); return r ? r[1] : undefined; };
@@ -179,6 +179,17 @@
       healed = cfg.sheetId;
       try { await api('/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: wb().totalsFormulas(mk) } }); } catch (e) { /* אין הרשאת כתיבה: מדלגים */ }
     } else if (mk.incT) healed = cfg.sheetId;
+    /* הכנסה בפועל: אם כל התאים ריקים או 0, מחזירים את ברירת המחדל (שווה להכנסה המתוכננת). מה שהוקלד ידנית לא נדרס */
+    if (healedInc !== cfg.sheetId) {
+      healedInc = cfg.sheetId;
+      try {
+        const r = (await getVals(q(SHEETS.SUMMARY) + '!A5:M5'))[0] || [];
+        if (trim(r[0] || '').indexOf('הכנסה בפועל') === 0 && r.slice(1).every(x => x === '' || x == null || num(x) === 0)) {
+          const cl = i => String.fromCharCode(66 + i);
+          await api('/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: [{ range: q(SHEETS.SUMMARY) + '!B5:' + cl(months - 1) + '5', values: [Array.from({ length: months }, (_, i) => '=' + cl(i) + '4')] }] } });
+        }
+      } catch (e) { /* אין הרשאה או אין לשונית: מדלגים */ }
+    }
     const bcol = trim(setting('budgetCol') || 'F').toUpperCase();   // העמודה שממנה נקרא התקציב (ברירת מחדל F "תקציב חדש")
     if (parsed.layout === 'sheet' && /^[D-G]$/.test(bcol) && bcol !== 'F') parsed.items.forEach(pi => { pi.budget = num((v[0][pi.row - 1] || [])[colIndex(bcol) - 1]); });
     cache.budgetCol = /^[D-G]$/.test(bcol) ? bcol : 'F';

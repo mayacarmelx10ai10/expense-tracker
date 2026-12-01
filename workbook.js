@@ -377,11 +377,11 @@
     const FX = q(T.FIXED), VR = q(T.VAR), IT = q(T.ITEMS), ft = fv.first + fv.rowCount, vt = vv.first + vv.rowCount;
     rows[0][1] = 'חודש התחלה:'; rows[0][3] = dateF(ms[0]);
     ['', '', ''].length;
-    ['הכנסה מתוכננת (אוטומטי)', 'הכנסה בפועל (להזין)', 'תקציב קבועות (אוטומטי)', 'קבועות בפועל (אוטומטי)', 'תקציב משתנות (אוטומטי)', 'משתנות בפועל (אוטומטי)', 'יתרת תקציב מתוכננת (אוטומטי)', 'יתרת תקציב בפועל (אוטומטי)', 'גרעון/עודף'].forEach((t, i) => { rows[3 + i][0] = t; });
+    ['הכנסה מתוכננת (אוטומטי)', 'הכנסה בפועל (אוטומטי, אפשר לדרוס)', 'תקציב קבועות (אוטומטי)', 'קבועות בפועל (אוטומטי)', 'תקציב משתנות (אוטומטי)', 'משתנות בפועל (אוטומטי)', 'יתרת תקציב מתוכננת (אוטומטי)', 'יתרת תקציב בפועל (אוטומטי)', 'גרעון/עודף'].forEach((t, i) => { rows[3 + i][0] = t; });
     ms.forEach((m, i) => {
       const c = i + 1, cl = col(c + 1), fc = col(fv.pre + i * fv.per + 1), vc = col(vv.pre + i * vv.per + 6);
       rows[2][c] = dateF(m);
-      rows[3][c] = '=' + IT + '!$F$' + (marks && marks.incT || 12); rows[4][c] = 0;
+      rows[3][c] = '=' + IT + '!$F$' + (marks && marks.incT || 12); rows[4][c] = '=' + cl + '4';   // ברירת מחדל: כמו המתוכננת. מקלידים מספר בתא כדי לדרוס
       rows[5][c] = '=' + FX + '!$D$' + ft; rows[6][c] = '=' + FX + '!' + fc + ft;
       rows[7][c] = '=' + VR + '!$C$' + vt; rows[8][c] = '=' + VR + '!' + vc + (vt + 1);
       rows[9][c] = '=' + cl + '4-' + cl + '6-' + cl + '8'; rows[10][c] = '=' + cl + '5-' + cl + '7-' + cl + '9'; rows[11][c] = '=' + cl + '11-' + cl + '10';
@@ -431,7 +431,7 @@
     const lay = buildItemsLayout(items, opts.income);
     const vv = viewValues(lay.items, true, startYm, months, 'sheet'), fv = viewValues(lay.items, false, startYm, months, 'sheet');
     const sm = summaryBuild(startYm, months, vv, fv, lay.marks);
-    if (opts.incomeActual) for (let i = 0; i < months; i++) if (typeof opts.incomeActual[i] === 'number') sm.values[4][i + 1] = opts.incomeActual[i];   // הכנסה בפועל שהועברה מקובץ קודם
+    if (opts.incomeActual) for (let i = 0; i < months; i++) if (typeof opts.incomeActual[i] === 'number' && opts.incomeActual[i] !== 0) sm.values[4][i + 1] = opts.incomeActual[i];   // הכנסה בפועל שהועברה מקובץ קודם
     const sheets = [[ID.ITEMS, T.ITEMS, '2E7D32'], [ID.FIXED, T.FIXED, '9A958A'], [ID.VAR, T.VAR, '9A958A'], [ID.SUM, T.SUM, '2E7D32', sm.width + 2], [ID.LOG, T.LOG, '1565C0'], [ID.SNAP, T.SNAP, '9A958A'], [ID.SET, T.SET, '9A958A']];
     const formulas = [   // נכנסים כנוסחאות (USER_ENTERED)
       { range: q(T.VAR) + '!A1', values: vv.grid }, { range: q(T.FIXED) + '!A1', values: fv.grid }, { range: q(T.SUM) + '!A1', values: sm.values }].concat(totalsFormulas(lay.marks), defaultBudgetFormulas(lay.fdef));
