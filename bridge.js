@@ -573,10 +573,11 @@
     const p = W.plan({ items: o.items, income: o.income, log: o.log, startYm: startYm, months: o.months, startDay: o.startDay, opening: o.opening, prefsJson: o.prefsJson });
     const j = await api('https://sheets.googleapis.com/v4/spreadsheets', { method: 'POST', body: W.createBody(await uniqueTitle(o.title || fileTitle(startYm, o.months)), p) });
     const id = j.spreadsheetId, base = sheetUrl(id);
-    prog(30, 'יוצרת את דפי ההוצאות הקבועות והמשתנות');
-    await api(base + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: p.formulas } });
-    prog(55, 'יוצרת את דף התקציב ואת יומן ההוצאות');
+    /* קודם הערכים הגולמיים ואז הנוסחאות. בסדר ההפוך הערכים הריקים של לשונית התקציב מוחקים את נוסחאות הסיכום ואת ברירת המחדל של "תקציב חדש" */
+    prog(30, 'יוצרת את דף התקציב ואת יומן ההוצאות');
     await api(base + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data: p.raw } });
+    prog(55, 'יוצרת את דפי ההוצאות הקבועות והמשתנות');
+    await api(base + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: p.formulas } });
     prog(68, 'מעצבת ומוסיפה הגנות');
     await api(base + ':batchUpdate', { method: 'POST', body: { requests: W.formatRequests(p) } });
     return { ok: true, id: id, name: (j.properties && j.properties.title) || o.title || fileTitle(startYm, o.months), url: j.spreadsheetUrl || ('https://docs.google.com/spreadsheets/d/' + id + '/edit'), months: p.months, startYm: startYm };
