@@ -636,3 +636,8 @@ button:not([disabled]):active,.btn:not([disabled]):active{transform:scale(.96);f
 .endcard>i{font-size:30px;display:block;margin-bottom:var(--s2)}
 .endcard>b{display:block;font-size:22px;margin-bottom:var(--s2)}
 .endcard p{font-size:15px;line-height:1.5;margin-bottom:var(--s3);color:var(--ink-2)}
+
+/* החץ צמוד לשם החודש */
+.mdd{flex:none}
+.mdd select{width:auto;padding-left:22px}
+.mdd::after{left:2px}

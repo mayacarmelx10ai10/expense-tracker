@@ -571,7 +571,7 @@
     if (!(startYm % 100 >= 1 && startYm % 100 <= 12)) throw new Error('חודש התחלה לא תקין');
     const prog = (n, t) => { try { o.onProgress && o.onProgress(n, t); } catch (e) { /* התקדמות היא קישוט בלבד */ } };
     prog(8, 'יוצרת את הגיליון בדרייב');
-    const p = W.plan({ items: o.items, income: o.income, log: o.log, startYm: startYm, months: o.months, startDay: o.startDay, opening: o.opening, prefsJson: o.prefsJson });
+    const p = W.plan({ items: o.items, income: o.income, log: o.log, startYm: startYm, months: o.months, startDay: o.startDay, opening: o.opening, prefsJson: o.prefsJson, incomeActual: o.incomeActual });
     const j = await api('https://sheets.googleapis.com/v4/spreadsheets', { method: 'POST', body: W.createBody(await uniqueTitle(o.title || fileTitle(startYm, o.months)), p) });
     const id = j.spreadsheetId, base = sheetUrl(id);
     /* קודם הערכים הגולמיים ואז הנוסחאות. בסדר ההפוך הערכים הריקים של לשונית התקציב מוחקים את נוסחאות הסיכום ואת ברירת המחדל של "תקציב חדש" */
@@ -638,7 +638,7 @@
       const ranges = [m[SHEETS.ITEMS] != null ? q(SHEETS.ITEMS) + '!A1:I500' : q(SHEETS.BUDGET) + '!A1:L400'];
       if (hasLog) ranges.push(q(SHEETS.LOG) + '!A1:M20000');
       if (hasSet) ranges.push(q(SHEETS.SETTINGS) + '!A1:G60');
-      const sumAt = (m[SHEETS.ITEMS] == null && m[SHEETS.SUMMARY] != null) ? ranges.push(q(SHEETS.SUMMARY) + '!A1:Z1') - 1 : -1;
+      const sumAt = m[SHEETS.SUMMARY] != null ? ranges.push(q(SHEETS.SUMMARY) + '!A1:Z12') - 1 : -1;
       const v = await batchVals(ranges), dt = { budget: v[0], log: hasLog ? v[1] : [], set: hasSet ? v[hasLog ? 2 : 1] : [], sum: sumAt >= 0 ? v[sumAt] : [] };
       data = { v2: m[SHEETS.ITEMS] != null, d: dt };
       if (!data.v2) {   // בפורמט הישן הוצאות יכולות להיות מוקלדות ישירות בתאי הבקרה: קוראים אותן כדי לא לאבד אותן
@@ -678,6 +678,9 @@
         c.variable.forEach((ws, n) => ws.forEach((v, w) => push(true, n, w, v - (sums['var:' + n + '|' + mn + '|' + (w + 1)] || 0))));
       });
     }
+    /* "הכנסה בפועל (להזין)" מלשונית הסיכום: מועברת לפי חודש, כדי שהיתרה בפועל תישאר זהה */
+    let incomeActual = null;
+    if (d.sum && d.sum.length) { const r = d.sum.find(x => trim(at(x, 0)).indexOf('הכנסה בפועל') === 0); if (r) { incomeActual = []; for (let i = 0; i < 12; i++) { const v = at(r, i + 1); incomeActual.push(typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : 0); } if (!incomeActual.some(x => x)) incomeActual = null; } }
     let prefs = null; { const row = d.set[1]; try { prefs = row && row[4] ? JSON.parse(row[4]) : null; } catch (e) { prefs = null; } }
     const summary = { income: income.length, fixed: items.filter(i => i.type === 'קבועה').length, variable: items.filter(i => i.type !== 'קבועה').length, withBudget: items.filter(i => i.budget > 0).length, entries: log.length, typed: summaryMig.n, skipped: skipped, title: fileTitle };
     if (o.dryRun) return { ok: true, summary: summary };
@@ -685,7 +688,7 @@
     if (!startDay && d.sum && d.sum[0]) { const row = d.sum[0]; for (let i = 0; i < row.length; i++) if (trim(row[i]).indexOf('חישוב חודש החל מיום') >= 0) { for (let j = i + 1; j < row.length; j++) if (typeof row[j] === 'number' && row[j] >= 1 && row[j] <= 28) { startDay = row[j]; break; } break; } }
     const now = cfg.now(), startYm = Number(o.startYm) || (data.mod ? ymFor(data.mod, monthOrder(data.mod)[0]) : now.getFullYear() * 100 + now.getMonth() + 1);
     if (prefs) prefs = Object.assign({}, prefs, { ts: now.getTime() });
-    const f = await createFile({ title: o.title, items: items, income: income.length ? income : undefined, log: log, startYm: startYm, months: o.months || 12, startDay: startDay || 1, prefsJson: prefs ? JSON.stringify(prefs) : '', onProgress: o.onProgress });
+    const f = await createFile({ title: o.title, items: items, income: income.length ? income : undefined, log: log, startYm: startYm, months: o.months || 12, startDay: startDay || 1, prefsJson: prefs ? JSON.stringify(prefs) : '', incomeActual: incomeActual, onProgress: o.onProgress });
     f.summary = summary;
     return f;
   }

@@ -431,6 +431,7 @@
     const lay = buildItemsLayout(items, opts.income);
     const vv = viewValues(lay.items, true, startYm, months, 'sheet'), fv = viewValues(lay.items, false, startYm, months, 'sheet');
     const sm = summaryBuild(startYm, months, vv, fv, lay.marks);
+    if (opts.incomeActual) for (let i = 0; i < months; i++) if (typeof opts.incomeActual[i] === 'number') sm.values[4][i + 1] = opts.incomeActual[i];   // הכנסה בפועל שהועברה מקובץ קודם
     const sheets = [[ID.ITEMS, T.ITEMS, '2E7D32'], [ID.FIXED, T.FIXED, '9A958A'], [ID.VAR, T.VAR, '9A958A'], [ID.SUM, T.SUM, '2E7D32', sm.width + 2], [ID.LOG, T.LOG, '1565C0'], [ID.SNAP, T.SNAP, '9A958A'], [ID.SET, T.SET, '9A958A']];
     const formulas = [   // נכנסים כנוסחאות (USER_ENTERED)
       { range: q(T.VAR) + '!A1', values: vv.grid }, { range: q(T.FIXED) + '!A1', values: fv.grid }, { range: q(T.SUM) + '!A1', values: sm.values }].concat(totalsFormulas(lay.marks), defaultBudgetFormulas(lay.fdef));
