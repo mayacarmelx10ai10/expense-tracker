@@ -50,7 +50,8 @@
       url += (path.includes('?') ? '&' : '?') + p.toString();
     }
     const r = await fetcher()(url, { method: opts.method || 'GET', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
-    const j = await r.json();
+    let j; try { j = await r.json(); } catch (e) { j = null; }   // לפעמים חוזר דף HTML במקום JSON (כתובת לא תקינה)
+    if (j === null) { const e = new Error('תשובה לא תקינה מ-Google (קוד ' + r.status + ')'); if (r.status === 401) e.code = 'auth'; else if (r.status === 403 || r.status === 404 || r.ok) e.code = 'access'; throw e; }
     if (!r.ok) {
       const e = new Error((j.error && j.error.message) || ('שגיאה ' + r.status));
       if (r.status === 401) e.code = 'auth';

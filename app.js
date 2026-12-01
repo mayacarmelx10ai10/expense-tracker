@@ -263,7 +263,7 @@ function applyBudget(b) {
 }
 
 async function load(month, silent) {
-  if (S.locked) return;
+  if (S.locked || S.wiz) return;   // באשף ההקמה והייבוא הגיליון לא מחובר, אז אין מה לטעון ברקע
   if (!isLive() && !DEV) { S.loading = false; render(); return; }
   S.loading = true; S.error = null; if (!silent) render();
   try {
@@ -661,7 +661,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.3 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.4 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
