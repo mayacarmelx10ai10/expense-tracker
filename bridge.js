@@ -165,6 +165,7 @@
   }
 
   /* ---------- הפורמט החדש: האפליקציה קוראת רק לשוניות קלט (התקציב, היומן, ההגדרות) ולא תאי נוסחה ---------- */
+  let healed = null;
   async function model2() {
     const v = await batchVals([q(SHEETS.ITEMS) + '!A1:I500', q(SHEETS.SETTINGS) + '!A2:C60']);
     const settingsRows = v[1], setting = name => { const r = settingsRows.find(x => trim(x[0]) === name); return r ? r[1] : undefined; };
@@ -172,6 +173,12 @@
     const months = Math.max(1, Math.min(12, Number(setting('months')) || 12));
     const startDay = Math.max(1, Math.min(28, Number(setting('startDay')) || 1));
     const parsed = wb().parseItems(v[0]), lists = { fixed: [], variable: [] }, keyed = [];
+    /* ריפוי אוטומטי: אם שורות הסיכום בגיליון ריקות (קובץ ישן), כותבים אותן מחדש. פעם אחת לכל גיליון, בלי לגעת בשום נתון */
+    const mk = parsed.marks || {};
+    if (parsed.layout === 'sheet' && mk.incT && healed !== cfg.sheetId && !trim(((v[0][mk.incT - 1] || [])[4]) || '')) {
+      healed = cfg.sheetId;
+      try { await api('/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: wb().totalsFormulas(mk) } }); } catch (e) { /* אין הרשאת כתיבה: מדלגים */ }
+    } else if (mk.incT) healed = cfg.sheetId;
     const bcol = trim(setting('budgetCol') || 'F').toUpperCase();   // העמודה שממנה נקרא התקציב (ברירת מחדל F "תקציב חדש")
     if (parsed.layout === 'sheet' && /^[D-G]$/.test(bcol) && bcol !== 'F') parsed.items.forEach(pi => { pi.budget = num((v[0][pi.row - 1] || [])[colIndex(bcol) - 1]); });
     cache.budgetCol = /^[D-G]$/.test(bcol) ? bcol : 'F';
