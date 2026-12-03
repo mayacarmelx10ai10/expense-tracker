@@ -494,7 +494,7 @@ function detail() {
     <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<button class="cdet ${S.carryV && S.carryV.key === item.key && S.carryV.month === S.month ? 'on' : ''}" data-act="carryOpen" data-k="${esc(item.key)}"><small>מגולגל ${icon('arrow-down-s')}</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></button>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
     ${carryPanel(item)}
     ${(() => {
-      const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - Math.max(0, item.carry || 0), can = dueAmt > 0.005 && ruleFor(item.key) === 'aside' && ((S.curYm && S.ym < S.curYm) || showSummary() === 'now');
+      const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry), can = dueAmt > 0.005 && ruleFor(item.key) === 'aside' && ((S.curYm && S.ym < S.curYm) || showSummary() === 'now');
       if (d) return `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(d.amt)}</b> · ${esc(d.day)}${item.carry > 0.005 ? `<small style="display:block">בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></small>` : ''}</span><button class="lnk" data-act="undepo" data-k="${esc(item.key)}">ביטול</button></div>`;
       return can ? `<div class="dpbox"><p class="why">מכיוון שלא משתמשים בסעיף הזה בכל חודש, מומלץ להעביר את היתרה לחשבון נפרד, כדי שתישמר עד שתצטרכו אותה.<br><br>ההפקדה לא נחשבת הוצאה: הכסף נשאר שלך ומופיע בחודש הבא ב"נשאר".${item.carry > 0.005 ? `<br><br><b>בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></b> אחרי ההפקדה (<span class="num">${fmt(item.carry)}</span> מחודשים קודמים ועוד <span class="num">${fmt(dueAmt)}</span> מהחודש).` : ''}</p><button class="chk" data-act="depo" data-k="${esc(item.key)}" data-v="${Math.round(dueAmt * 100) / 100}">${icon('coins')}הפקדתי <b class="num">${fmt(dueAmt)}</b></button></div>` : '';
     })()}
@@ -527,6 +527,11 @@ function showSummary() {
   const t = new Date(), tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
   return finMonth(tm, S.startDay || 1) !== finMonth(t, S.startDay || 1) ? 'now' : false;   // היום האחרון של החודש
 }
+/* כמה מהמגולגל כבר הופקד בפועל בחשבון הנפרד (חודשים קודמים). מגולגל שלא סומן "הופקדתי" עדיין בחשבון הראשי, ולכן צריך להפקיד אותו */
+function heldBefore(key, carry) {
+  let t = 0; Object.keys(S.deposits || {}).forEach(ym => { if (ym < S.ym && S.deposits[ym] && S.deposits[ym][key]) t += Number(S.deposits[ym][key].amt) || 0; });
+  return Math.min(t, Math.max(0, carry || 0));
+}
 function summaryRows() {
   const rows = [];
   [['שוטפות', S.data.variable], ['קבועות', S.data.fixed]].forEach(([t, gs]) => gs.forEach(g => g.items.forEach(i => rows.push({ ...i, group: g.name, type: t, rule: ruleFor(i.key) }))));
@@ -544,7 +549,7 @@ function summaryScreen() {
   const tag = r => ({ carry: 'מתגלגל', aside: 'לשים בצד', ask: 'לשאול' }[r.rule] || 'לא נבחר');
   const notAside = under.filter(r => r.rule !== 'aside');
   const unspent = notAside.reduce((a, r) => a + left(r), 0);
-  const due = r => left(r) - Math.max(0, r.carry || 0);   // להפקדה: רק מה שחדש החודש, מה שהופקד קודם כבר בחשבון הנפרד
+  const due = r => left(r) - heldBefore(r.key, r.carry);   // להפקדה: רק מה שחדש החודש, מה שהופקד קודם כבר בחשבון הנפרד
   const asideRows = rows.filter(r => r.rule === 'aside' && due(r) > E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // לפי סדר האלף-בית
   const heldRows = rows.filter(r => r.rule === 'aside' && left(r) > E && due(r) <= E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // אין מה להפקיד החודש, אבל יש כסף בחשבון הנפרד
   const negAside = desc(rows.filter(r => r.rule === 'aside' && left(r) < -E), left);
@@ -692,7 +697,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.13 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.14 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
