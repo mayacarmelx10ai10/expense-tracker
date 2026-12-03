@@ -697,7 +697,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.14 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.15 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -999,6 +999,10 @@ async function save() {
   if (!sh.key) { toast('בחרי קטגוריה'); return; }
   if (!(amt > 0)) { toast('הקלידי סכום'); return; }
   const e = { id: sh.id || uid(), dt: sh.dt || nowLocal(), key: sh.key, amount: Math.round(amt * 100) / 100, tags: sh.tags, note: sh.note || '', by: sh.mode === 'edit' ? (sh.by || '') : (S.who || '') };
+  if (sh.mode === 'add') {   // הוצאה שהתאריך שלה בחודש שכבר נגמר: מבקשים אישור
+    const em = finMonth(parseDT(e.dt), S.startDay || 1);
+    if (S.current && S.current.month && em !== S.current.month && parseDT(e.dt) < new Date() && !confirm(`בטוחה שאת רוצה להוסיף הוצאה לחודש ${MONTHS[em - 1] || ''}?\nהחודש הזה כבר נגמר.`)) return;
+  }
   const known = new Set(S.tags[sh.key] || []); sh.tags.forEach(t => known.add(t)); S.tags[sh.key] = [...known]; LS.set('tags', S.tags); touchPrefs();
   const mode = sh.mode; closeSheet();
   await doOp(mode === 'edit' ? { op: 'upd', e } : { op: 'add', e });
@@ -1179,8 +1183,8 @@ function refreshIfIdle() { if (isLive() && !S.locked && Date.now() - (S.lastSync
 /* חזרה לאפליקציה אחרי הפסקה (יותר משתי דקות): חוזרים לחודש הנוכחי ולמסך הבית, כמו פתיחה חדשה */
 function backToNow() {
   if (S.locked || !isLive()) return;
-  if (S.hiddenAt && Date.now() - S.hiddenAt > 120000) {
-    S.hiddenAt = 0; S.screen = 'home'; S.q = ''; S.eq = ''; closeSheet(); S.period = 'month';
+  if (S.hiddenAt && Date.now() - S.hiddenAt > 15000 && !S.sheet) {   // חוזרים תמיד לחודש הנוכחי, אלא אם באמצע הוספת הוצאה
+    S.hiddenAt = 0; S.screen = 'home'; S.q = ''; S.eq = ''; S.period = 'month';
     load(undefined, true);
   } else refreshIfIdle();
 }
