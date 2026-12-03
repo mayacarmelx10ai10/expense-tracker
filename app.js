@@ -501,7 +501,7 @@ function detail() {
     ${v.st === 'warn' ? '<div class="al amb" style="margin-top:12px">מתקרבת לתקרה</div>' : ''}</div>
   ${tagRows.length ? `<div class="secl">לפי תגית</div><div class="tgl">${tagRows.map(([t, a]) => `<button class="tr ${S.tagF === t ? 'on' : ''}" data-act="tagF" data-v="${esc(t)}"><div><span>${esc(t)}</span><span class="tp2"><b class="num">${fmt(a)}</b><em>${Math.round(item.spent > 0 ? a / item.spent * 100 : 0)}%</em></span></div><div class="ln"><i style="width:${a / mx * 100}%"></i></div></button>`).join('')}</div>` : ''}
   ${S.tagF ? `<div class="tfl"><span>מציגה רק: <b>${esc(S.tagF)}</b> · <span class="num">${fmt(ents.reduce((x, e) => x + e.amount, 0))}</span></span><button data-act="tagF" data-v="${esc(S.tagF)}">הצגת הכול ${icon('close')}</button></div>` : ''}
-  ${ents.length ? '<div class="secl">ההוצאות החודש</div>' : ''}
+  ${ents.length ? `<div class="secl secs"><span>ההוצאות החודש</span><b class="num">${fmt(ents.reduce((x, e) => x + e.amount, 0))}</b></div>` : ''}
   <div class="list">${ents.length ? ents.map(e => { const w = whenText(e.dt); return `<div class="e"><div>${esc(w.day)}<div class="tm"><span class="num">${w.time}</span></div>${(e.tags || []).length ? `<div class="etg">${e.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}${e.note ? `<div class="en">${esc(e.note)}</div>` : ''}${multi && e.by ? `<div class="by">נוסף ע״י ${esc(e.by)}</div>` : ''}</div>
       <div class="ac"><b class="num">${fmt(e.amount)}</b><button data-act="edit" data-id="${esc(e.id)}" aria-label="עריכה">${icon('pencil')}</button><button data-act="del" data-id="${esc(e.id)}" aria-label="מחיקה">${icon('delete-bin-6')}</button></div></div>`; }).join('') : `<div class="emptyx">${EMPTY_ART}<p>עוד אין הוצאות החודש</p></div>`}</div>
   <div style="padding:var(--s4)"><button class="btn" data-act="add" data-k="${esc(item.key)}">+ הוספת הוצאה</button></div>
@@ -546,6 +546,7 @@ function summaryScreen() {
   const unspent = notAside.reduce((a, r) => a + left(r), 0);
   const due = r => left(r) - Math.max(0, r.carry || 0);   // להפקדה: רק מה שחדש החודש, מה שהופקד קודם כבר בחשבון הנפרד
   const asideRows = rows.filter(r => r.rule === 'aside' && due(r) > E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // לפי סדר האלף-בית
+  const heldRows = rows.filter(r => r.rule === 'aside' && left(r) > E && due(r) <= E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // אין מה להפקיד החודש, אבל יש כסף בחשבון הנפרד
   const negAside = desc(rows.filter(r => r.rule === 'aside' && left(r) < -E), left);
   const askRows = desc(rows.filter(r => r.rule === 'ask' && left(r) > E), left);   // רק מי שבחרת עבורו "לשאול"
   const carryPos = rows.filter(r => r.rule === 'carry' && left(r) > E).reduce((a, r) => a + left(r), 0);
@@ -558,12 +559,13 @@ function summaryScreen() {
   const carryBox = !bigCarry ? '' : dep._carry
     ? `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(dep._carry.amt)}</b> · ${esc(dep._carry.day)}</span><button class="lnk" data-act="undepo" data-k="_carry">ביטול</button></div>`
     : `<div class="dpbox"><p class="why"><b>מומלץ להפקיד בצד את הכסף שלא הוצאת</b><br>אם נשאר סכום גדול, כדאי לשמור אותו בצד כדי שיהיה לך ממה לשלם בחודש הבא.<br><br>ההפקדה לא מתבצעת אוטומטית. סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="depo" data-k="_carry" data-v="${rd(carryPos)}">${icon('coins')}הפקדתי <b class="num">${fmt(carryPos)}</b></button></div>`;
+  const heldRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)} · ${r.carry > 0.005 && r.spent > r.budget + 0.005 ? `הוצאת ${fmt(r.spent - r.budget)} יותר מהתקציב, ומשכת אותם מהחשבון הנפרד` : 'לא מופקד כלום החודש'}</small></span><div class="dpr"><span class="ea">בחשבון הנפרד</span>${amt(left(r))}</div></div>`;
   const negRow = r => `<div class="er negrow"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}</small></span><b class="num neg">${fmt(left(r))}</b></div>`;
   const askRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">נשאר ${fmt(left(r))}</small></span><div class="seg3"><button data-act="decide" data-k="${esc(r.key)}" data-v="carry">לגלגל</button><button data-act="decide" data-k="${esc(r.key)}" data-v="aside">לשים בצד</button></div></div>`;
   const line = (r, val, note) => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v">${note ? `<em>${note}</em>` : ''}<b class="num ${val < 0 ? 'neg' : ''}">${fmt(val)}</b></span></div>`;
   const acc = (title, n, html, cls, sub, open) => `<details class="acc ${cls || ''}"${open ? ' open' : ''}><summary><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${n}</b>${icon('arrow-down-s')}</summary><div class="accl">${html || '<p class="sp">אין</p>'}</div></details>`;
   const sec = (title, list, row, note) => list.length ? `<div class="secl">${title}</div><section class="sc2 eg sr">${note ? `<p class="sp" style="margin-top:0">${note}</p>` : ''}${list.map(row).join('')}</section>` : '';
-  const showDeposit = asideRows.length || negAside.length;
+  const showDeposit = asideRows.length || negAside.length || heldRows.length;
   return `
   <div class="dh"><button class="gb" data-act="home" aria-label="חזרה">${icon('arrow-right-s')}</button></div>
   <div class="dt"><div><b>סיכום ${MONTHS[S.month - 1] || ''}</b><span>${done ? 'החודש הסתיים' : 'החודש עוד לא הסתיים, הנתונים עד עכשיו'}</span></div></div>
@@ -573,7 +575,7 @@ function summaryScreen() {
     ${acc('הוצאו פחות מהמתוכנן', under.length, under.map(r => line(r, left(r), tag(r))).join(''))}
     <div class="acc x${S.unspOpen ? ' open' : ''}"><button class="accb" data-act="tgacc" aria-expanded="${!!S.unspOpen}"><span>נשאר כסף שלא הוצא<small>לא כולל מה שמופקד בצד</small></span><b class="num">${fmt(unspent)}</b>${icon('arrow-down-s')}</button>${carryBox}<div class="accl">${notAside.map(r => line(r, left(r), tag(r))).join('') || '<p class="sp">אין</p>'}</div></div>
   </section>
-  ${showDeposit ? `<div class="secl">כסף שנשאר בסעיפים שבחרת לשים בצד</div><section class="sc2 eg sr">${asideRows.length ? `<p class="sp">הפקדה לא נחשבת הוצאה: היא רק מונעת מהכסף להתערבב בשוטף, והיתרה ממשיכה לחודש הבא. סמני אחרי שהפקדת בפועל.</p>${asideRows.map(depRow).join('')}` : ''}${negAside.length ? `<p class="sp">הסעיפים האלה בחריגה. אי אפשר להפקיד מינוס, אז החוסר מתגלגל לחודש הבא וההפקדה תחכה עד שיהיה פלוס.</p>${negAside.map(negRow).join('')}` : ''}</section>` : ''}
+  ${showDeposit ? `<div class="secl">כסף שנשאר בסעיפים שבחרת לשים בצד</div><section class="sc2 eg sr">${asideRows.length ? `<p class="sp">הפקדה לא נחשבת הוצאה: היא רק מונעת מהכסף להתערבב בשוטף, והיתרה ממשיכה לחודש הבא. סמני אחרי שהפקדת בפועל.</p>${asideRows.map(depRow).join('')}` : ''}${heldRows.length ? `<p class="sp">אין מה להפקיד החודש בסעיפים האלה, אבל יש כסף בחשבון הנפרד.</p>${heldRows.map(heldRow).join('')}` : ''}${negAside.length ? `<p class="sp">הסעיפים האלה בחריגה. אי אפשר להפקיד מינוס, אז החוסר מתגלגל לחודש הבא וההפקדה תחכה עד שיהיה פלוס.</p>${negAside.map(negRow).join('')}` : ''}</section>` : ''}
   ${sec('צריך להחליט', askRows, askRow, 'מה לעשות עם מה שנשאר בסעיפים האלה.')}
   ${nav()}`;
 }
@@ -690,7 +692,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.12 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.13 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
