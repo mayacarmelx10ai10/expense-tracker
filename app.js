@@ -236,6 +236,20 @@ async function connectFlow(quiet) {   // quiet: אחרי יצירת גיליון
   }
 }
 
+/* מעבר לחשבון גוגל אחר: מנקים את ההתחברות והחשבון הזכור, וגוגל שואלת באיזה חשבון להתחבר */
+async function switchAccount() {
+  const n = (S.pending || []).length;
+  if (n && !confirm(`יש ${n} הוצאות שעוד לא נשלחו לגיליון, והן יימחקו מהמכשיר אם תחליפי חשבון.\nלהחליף בכל זאת?`)) return;
+  try {
+    S.cfg = { sheetId: '', sheetName: '' }; S.needAuth = false; S.budgetCfg = null; S.data = { fixed: [], variable: [] }; S.entries = []; S.pending = []; S.lastSync = null; S.error = null; S.files = null; PT.pulled = false;
+    ['cache', 'pending', 'lastSync', 'demoEntries', 'hadAuth', 'prefsDirty', 'hint'].forEach(k => { try { localStorage.removeItem(k); } catch { /* מצב פרטי */ } });
+    if (Auth.tok && window.google && google.accounts) { try { google.accounts.oauth2.revoke(Auth.tok, () => {}); } catch { /* לא קריטי */ } }
+    Auth.tok = null; Auth.exp = 0; TOK.clear(); LS.set('cfg', S.cfg); setupBridge();
+    await Auth.request('select_account');
+    S.needAuth = false; S.screen = 'home'; S.error = null; await load();
+  } catch (e) { toast('ההתחברות לא הושלמה'); render(); }
+}
+
 /* בורר הקבצים של גוגל: ההרשאה ניתנת רק לגיליון שנבחר */
 async function pickSheet() {
   const c = Auth.conf();
@@ -698,7 +712,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.16 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.17 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -883,7 +897,9 @@ function filesScreen() {
   return `<div class="top"><span class="app">מעקב הוצאות עם מאיה</span></div>
   <div class="wel wiz"><h2>איזה גיליון להפעיל?</h2><p>מצאנו כמה גיליונות שלך. בחרי את גיליון התקציב.</p>
     ${S.files.map(f => `<button class="btn o" data-act="useFile" data-k="${esc(f.id)}" style="margin-bottom:var(--s3)">${esc(f.name)}</button>`).join('')}
+    <button class="btn o" data-act="pick" style="margin-bottom:var(--s3)">בחירת גיליון ששיתפו איתי</button>
     <button class="btn" data-act="wizStart">יצירת גיליון חדש</button>
+    <button class="lnk" data-act="switchAcct" style="margin-top:var(--s3)">להתחבר עם חשבון גוגל אחר</button>
     <button class="lnk" data-act="filesBack" style="margin-top:var(--s3)">חזרה</button></div>`;
 }
 
@@ -1080,6 +1096,7 @@ async function act(a, t) {
     }
     case 'start': startFlow(); break;
     case 'useFile': { const f = (S.files || []).find(x => x.id === k); if (f) useFile(f); break; }
+    case 'switchAcct': await switchAccount(); break;
     case 'filesBack': S.files = null; render(); break;
     case 'wizStart': S.files = null; S.wiz = { startYm: new Date().getFullYear() * 100 + new Date().getMonth() + 1, months: 12, busy: false }; S.error = null; window.scrollTo(0, 0); render(); break;
     case 'migBack': S.wiz.mig = null; S.wiz.impOpen = false; S.error = null; render(); break;
