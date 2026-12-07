@@ -246,7 +246,7 @@ async function switchAccount() {
     if (Auth.tok && window.google && google.accounts) { try { google.accounts.oauth2.revoke(Auth.tok, () => {}); } catch { /* לא קריטי */ } }
     Auth.tok = null; Auth.exp = 0; TOK.clear(); LS.set('cfg', S.cfg); setupBridge();
     await Auth.request('select_account');
-    S.needAuth = false; S.screen = 'home'; S.error = null; await load();
+    S.needAuth = false; S.locked = false; LS.set('locked', false); S.screen = 'home'; S.error = null; await load();
   } catch (e) { toast('ההתחברות לא הושלמה'); render(); }
 }
 
@@ -712,7 +712,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.18 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.19 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -942,7 +942,7 @@ function onboarding(locked) {
       <li>${icon('check')}<span>השינויים מתעדכנים בכל המכשירים</span></li>
     </ul>
     <div class="cta">
-    ${locked ? `<div class="assure">${icon('lock')}האפליקציה נעולה והנתונים מוסתרים</div><button class="btn big" data-act="unlockStart">כניסה</button>` : ready ? `<div class="assure">${icon('lock')}האפליקציה רואה רק את הגיליון שתבחרי</div><button class="btn big" data-act="start">כניסה עם גוגל</button><div class="hint" style="text-align:center;margin-top:var(--s3)">בפעם הראשונה האפליקציה תיצור לך גיליון תקציב. אם כבר יש לך, היא תמצא אותו.</div><button class="btn o" data-act="pick" style="margin-top:var(--s3)">יש לי גיליון ששיתפו איתי</button>${false && Auth.conf().templateId ? `<a class="btn o tplbtn" href="https://docs.google.com/spreadsheets/d/${esc(Auth.conf().templateId)}/copy" target="_blank" rel="noopener">${icon('file-copy')}<span><b>אין לי גיליון עדיין</b><small>יצירת עותק מהתבנית</small></span></a>` : ''}` : '<div class="banner err" style="margin:0;text-align:right"><i class="ri-error-warning-fill"></i><span>האפליקציה עדיין לא הוגדרה מול Google, ולכן אי אפשר להתחבר. למנהלת: ממלאים את <b>config.js</b> (README, "הגדרת Google").</span></div>'}
+    ${locked ? `<div class="assure">${icon('lock')}האפליקציה נעולה והנתונים מוסתרים</div><button class="btn big" data-act="unlockStart">כניסה</button><button class="lnk" data-act="switchAcct" style="margin-top:var(--s3)">להתחבר עם חשבון גוגל אחר</button>` : ready ? `<div class="assure">${icon('lock')}האפליקציה רואה רק את הגיליון שתבחרי</div><button class="btn big" data-act="start">כניסה עם גוגל</button><div class="hint" style="text-align:center;margin-top:var(--s3)">בפעם הראשונה האפליקציה תיצור לך גיליון תקציב. אם כבר יש לך, היא תמצא אותו.</div><button class="btn o" data-act="pick" style="margin-top:var(--s3)">יש לי גיליון ששיתפו איתי</button>${false && Auth.conf().templateId ? `<a class="btn o tplbtn" href="https://docs.google.com/spreadsheets/d/${esc(Auth.conf().templateId)}/copy" target="_blank" rel="noopener">${icon('file-copy')}<span><b>אין לי גיליון עדיין</b><small>יצירת עותק מהתבנית</small></span></a>` : ''}` : '<div class="banner err" style="margin:0;text-align:right"><i class="ri-error-warning-fill"></i><span>האפליקציה עדיין לא הוגדרה מול Google, ולכן אי אפשר להתחבר. למנהלת: ממלאים את <b>config.js</b> (README, "הגדרת Google").</span></div>'}
     ${S.error ? `<div class="hint" style="margin-top:var(--s3);color:var(--pt);text-align:center">${esc(S.error)}</div>` : ''}
     </div>
   <div class="foot">גרסה <span class="num">${APP_VERSION}</span></div></div>`;
