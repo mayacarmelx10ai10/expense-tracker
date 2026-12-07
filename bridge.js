@@ -444,7 +444,9 @@
   }
   async function budget(month, opts) {
     const mod = await model(), now = cfg.now();
-    const curMonth = finMonth(now, mod.startDay), mo = month || curMonth, ym = ymFor(mod, mo);
+    const curMonth = finMonth(now, mod.startDay), ord0 = monthOrder(mod);
+    const notStarted = !!(mod.v2 && curYm(mod) < ymFor(mod, ord0[0]));   // הגיליון מתחיל בעתיד: פותחים על החודש הראשון שבו
+    const mo = month || (notStarted ? ord0[0] : curMonth), ym = ymFor(mod, mo);
     const b = await budgets(mod, ym), cr = await carries(mod, mo, opts);
     let fa, va;
     if (mod.v2) {
