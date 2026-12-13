@@ -439,7 +439,7 @@ function home() {
   /* גיליון חדש בלי אף תקציב: אין מה לחפש או למיין, אז רק המדריך */
   const nb = S.fmt === 2 && !S.loading && !S.q.trim() && !sortedGroups(S.data.variable, 'var').length && !sortedGroups(S.data.fixed, 'fixed').length;
   return `
-  <div class="top"><span class="app">מעקב הוצאות עם מאיה<span id="sp">${syncPill()}</span></span>${isLive() ? `<button class="gb" data-act="lock" aria-label="יציאה מהתקציב">${icon('lock')}</button>` : ''}</div>
+  <div class="top"><span class="app">מעקב הוצאות עם מאיה<span id="sp">${syncPill()}</span></span>${isLive() ? `<span class="gbs"><button class="gb ${S.loading ? 'spin' : ''}" data-act="refreshNow" aria-label="רענון נתונים">${icon('refresh')}</button><button class="gb" data-act="lock" aria-label="יציאה מהתקציב">${icon('lock')}</button></span>` : ''}</div>
   <div ${nb ? 'hidden' : ''}><div class="mt ${showSummary() ? 'hs' : ''}"><div class="mdd"><select id="mSel" aria-label="בחירת חודש" onchange="load(+this.value)">${monthOptions()}</select></div>
     ${showSummary() ? `<button class="sumbtn" data-act="summary">${icon('file-list-3')}סיכום ${S.curYm && S.ym < S.curYm ? (MONTHS[S.month - 1] || 'חודש') : 'החודש'}</button>` : ''}</div></div>
   ${banners()}
@@ -712,7 +712,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.21 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.22 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -1139,6 +1139,7 @@ async function act(a, t) {
     case 'clearEq': { S.eq = ''; const i = $('#eq'); if (i) { i.value = ''; i.focus(); } const r = $('#eomrows'); if (r) r.innerHTML = eomRows(); t.hidden = true; break; }
     case 'clearCat': { const i = $('#catq'), l = $('#catl'); if (i) { i.value = ''; i.focus(); } if (l) l.innerHTML = catList(''); t.hidden = true; break; }
     case 'reloadApp': location.reload(); break;
+    case 'refreshNow': if (S.loading) break; setupBridge(); S.lastSync = 0; await load(S.month); if (!S.error && !S.needAuth) toast('הנתונים עודכנו'); break;   // מנקה את הזיכרון של הגשר וקורא מחדש מהגיליון
     case 'lock': lockApp(); break;
     case 'unlockStart': if (PIN.get()) { S.lockStage = 'pin'; S.pinEntry = ''; S.pinMsg = ''; S.error = null; render(); } else finishUnlock(); break;
     case 'lockBack': S.lockStage = 'welcome'; S.pinEntry = ''; S.pinMsg = ''; render(); break;
