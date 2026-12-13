@@ -297,11 +297,12 @@
     await ensureSheet(SHEETS.SNAP, SNAP_HEADER);
     const rows = (await getVals(q(SHEETS.SNAP) + '!A2:F5000')).filter(r => Number(r[0]) === ym);
     if (!rows.length) return null;
-    const out = { col: '', fixed: mod.fixed.list.map(() => 0), variable: mod.variable.list.map(() => 0) };
+    const out = { col: '', fixed: mod.fixed.list.map(() => 0), variable: mod.variable.list.map(() => 0), has: {} };
     cache.snaps[ym] = out;
     rows.forEach(r => {
       out.col = trim(r[5]) || out.col;
       const m = /^(fixed|var):(\d+)$/.exec(String(r[1])); if (!m) return;
+      out.has[String(r[1])] = true;
       (m[1] === 'var' ? out.variable : out.fixed)[Number(m[2])] = num(r[4]);
     });
     return out;
@@ -320,6 +321,11 @@
     const frozen = mod.v2 ? ym < curYm(mod) : ym <= curYm(mod);   // בקובץ החדש החודש הנוכחי נשאר חי עד ששינוי תקציב מתגלה (syncSeen)
     let b = frozen ? await snapshotIfMissing(mod, ym) : null;
     if (!b && mod.v2 && ym === curYm(mod)) b = await readSnap(mod, ym);   // החודש הנוכחי: אם כבר נשמר עותק (בגלל שינוי), משתמשים בו
+    if (b && b.has && mod.v2 && ym === curYm(mod)) {   // סעיף שנוסף בגיליון אחרי שנשמר העותק: לוקחים את התקציב החי שלו
+      const live = liveBudgets(mod, null, ym);
+      mod.fixed.list.forEach((it, i) => { if (!it.gone && !b.has['fixed:' + it.n]) b.fixed[i] = live.fixed[i]; });
+      mod.variable.list.forEach((it, i) => { if (!it.gone && !b.has['var:' + it.n]) b.variable[i] = live.variable[i]; });
+    }
     if (!b) b = liveBudgets(mod, mod.v2 ? null : await colHistory(), ym);
     b.frozen = !!(frozen || (mod.v2 && ym === curYm(mod) && cache.snaps && cache.snaps[ym]));
     return b;
