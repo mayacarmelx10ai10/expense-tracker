@@ -321,10 +321,11 @@
     const frozen = mod.v2 ? ym < curYm(mod) : ym <= curYm(mod);   // בקובץ החדש החודש הנוכחי נשאר חי עד ששינוי תקציב מתגלה (syncSeen)
     let b = frozen ? await snapshotIfMissing(mod, ym) : null;
     if (!b && mod.v2 && ym === curYm(mod)) b = await readSnap(mod, ym);   // החודש הנוכחי: אם כבר נשמר עותק (בגלל שינוי), משתמשים בו
-    if (b && b.has && mod.v2 && ym === curYm(mod)) {   // סעיף שנוסף בגיליון אחרי שנשמר העותק: לוקחים את התקציב החי שלו
-      const live = liveBudgets(mod, null, ym);
-      mod.fixed.list.forEach((it, i) => { if (!it.gone && !b.has['fixed:' + it.n]) b.fixed[i] = live.fixed[i]; });
-      mod.variable.list.forEach((it, i) => { if (!it.gone && !b.has['var:' + it.n]) b.variable[i] = live.variable[i]; });
+    if (b && mod.v2 && ym === curYm(mod) && b.has) {   // החודש הנוכחי עם עותק תקציב: סעיף חדש, או סעיף בלי הוצאות החודש, מקבל את התקציב החי מהגיליון
+      const live = liveBudgets(mod, null, ym), sums = await logSums(), mo = ym % 100;
+      b = Object.assign({}, b, { fixed: b.fixed.slice(), variable: b.variable.slice() });
+      mod.fixed.list.forEach((it, i) => { if (it.gone) return; const sp = ((sums.fixed[mo] || [])[it.n]) || 0; if (!b.has['fixed:' + it.n] || sp === 0) b.fixed[i] = live.fixed[i]; });
+      mod.variable.list.forEach((it, i) => { if (it.gone) return; const sp = (((sums.variable[mo] || [])[it.n]) || [0]).reduce((a, x) => a + x, 0); if (!b.has['var:' + it.n] || sp === 0) b.variable[i] = live.variable[i]; });
     }
     if (!b) b = liveBudgets(mod, mod.v2 ? null : await colHistory(), ym);
     b.frozen = !!(frozen || (mod.v2 && ym === curYm(mod) && cache.snaps && cache.snaps[ym]));
