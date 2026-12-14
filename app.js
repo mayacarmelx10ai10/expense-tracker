@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.35 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.36 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -1212,7 +1212,7 @@ function refreshIfIdle() { if (isLive() && !S.locked && Date.now() - (S.lastSync
 /* חזרה לאפליקציה אחרי הפסקה (יותר משתי דקות): חוזרים לחודש הנוכחי ולמסך הבית, כמו פתיחה חדשה */
 function backToNow() {
   if (S.locked || !isLive()) return;
-  if (S.hiddenAt && Date.now() - S.hiddenAt > 15000 && !S.sheet) {   // חוזרים תמיד לחודש הנוכחי, אלא אם באמצע הוספת הוצאה
+  if (S.hiddenAt && Date.now() - S.hiddenAt > (S.screen === 'summary' || S.screen === 'eom' ? 30 * 60000 : 15000) && !S.sheet) {   // בסיכום חודש נשארים עד חצי שעה, כדי שאפשר יהיה לעבור לבנק ולחזור   // חוזרים תמיד לחודש הנוכחי, אלא אם באמצע הוספת הוצאה
     S.hiddenAt = 0; S.screen = 'home'; S.q = ''; S.eq = ''; S.period = 'month';
     load(undefined, true);
   } else refreshIfIdle();
