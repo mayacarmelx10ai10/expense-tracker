@@ -19,7 +19,7 @@ const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad2 = n => String(n).padStart(2, '0');
-const fmt = n => (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const fmt = n => S.hideAmt ? '₪•••' : (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US');   // S.hideAmt: הגדרה למכשיר הזה, מסתירה סכומים
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* מצב פרטי */ } }
@@ -49,7 +49,7 @@ const S = {
   month: null, current: { month: null, week: 0 }, startDay: 1,
   tab: 'var', period: 'month',
   data: { fixed: [], variable: [] }, entries: [],
-  screen: 'home', detailKey: null, sheet: null,
+  hideAmt: LS.get('hideAmt', false), screen: 'home', detailKey: null, sheet: null,
   order: LS.get('order', { g: {}, i: {} }), tags: LS.get('tags', {}),
   pending: LS.get('pending', []), lastSync: LS.get('lastSync', null),
   newVersion: '', who: LS.get('who', ''), eomRules: LS.get('eomRules', {}), decisions: LS.get('decisions', {}), deposits: LS.get('deposits', {}), ym: 0, curYm: 0, firstMonth: 0, locked: LS.get('locked', false), lockStage: 'welcome', pinEntry: '', pinMsg: '', pinFail: 0, pinUntil: 0, pinSetup: null, prefsTs: LS.get('prefsTs', 0), q: '', eq: '', error: null, loading: false, status: null, budgetCfg: null, preview: false, needAuth: false
@@ -682,6 +682,12 @@ function settings() {
   </section>
 
   <section class="sc2">
+    <div class="sh2">${icon('eye')}<b>הצגת סכומים</b></div>
+    <p class="sp">אפשר להסתיר את הסכומים במסכים, ולהציג במקומם ₪•••. ההגדרה חלה רק על המכשיר הזה, והגיליון לא משתנה.</p>
+    <div class="brow"><button class="btn sm ${S.hideAmt ? 'o' : ''}" data-act="showAmt">להראות סכומים</button><button class="btn sm ${S.hideAmt ? '' : 'o'}" data-act="hideAmt">להסתיר סכומים</button></div>
+  </section>
+
+  <section class="sc2">
     <div class="sh2">${icon('lock')}<b>נעילה וקוד</b></div>
     <p class="sp"><b>קוד:</b> ${hasPin ? 'מבקשים אותו בכל כניסה לאפליקציה במכשיר הזה.' : 'קוד קצר שמבקשים בכל כניסה לאפליקציה במכשיר הזה. בלעדיו, מי שמחזיק במכשיר המחובר לגוגל יכול להיכנס.'}</p><p class="sp"><b>יציאה מהתקציב:</b> נועלת את האפליקציה עכשיו ומסתירה את הנתונים. הגיליון נשאר מחובר, וחוזרים פנימה עם ${hasPin ? 'הקוד' : 'גוגל'}.</p>
     <div class="brow"><button class="btn sm" data-act="lock">יציאה מהתקציב</button><button class="btn sm o" data-act="pinSetup">${hasPin ? 'שינוי קוד' : 'הגדרת קוד'}</button>${hasPin ? '<button class="btn sm danger" data-act="pinRemove">הסרת קוד</button>' : ''}</div>
@@ -712,7 +718,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.24 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.25 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -1140,6 +1146,7 @@ async function act(a, t) {
     case 'clearCat': { const i = $('#catq'), l = $('#catl'); if (i) { i.value = ''; i.focus(); } if (l) l.innerHTML = catList(''); t.hidden = true; break; }
     case 'reloadApp': location.reload(); break;
     case 'refreshNow': if (S.loading) break; setupBridge(); S.lastSync = 0; await load(S.month); if (!S.error && !S.needAuth) toast('הנתונים עודכנו'); break;   // מנקה את הזיכרון של הגשר וקורא מחדש מהגיליון
+    case 'showAmt': case 'hideAmt': S.hideAmt = a === 'hideAmt'; LS.set('hideAmt', S.hideAmt); render(); break;
     case 'lock': lockApp(); break;
     case 'unlockStart': if (PIN.get()) { S.lockStage = 'pin'; S.pinEntry = ''; S.pinMsg = ''; S.error = null; render(); } else finishUnlock(); break;
     case 'lockBack': S.lockStage = 'welcome'; S.pinEntry = ''; S.pinMsg = ''; render(); break;
