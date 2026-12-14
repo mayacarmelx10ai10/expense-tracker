@@ -508,9 +508,9 @@ function detail() {
     <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<button class="cdet ${S.carryV && S.carryV.key === item.key && S.carryV.month === S.month ? 'on' : ''}" data-act="carryOpen" data-k="${esc(item.key)}"><small>${heldBefore(item.key, item.carry, item) > 0.005 ? 'הופקד בצד' : ruleFor(item.key) === 'aside' && item.carry > 0 ? 'לשים בצד' : 'מגולגל'} ${icon('arrow-down-s')}</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></button>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
     ${carryPanel(item)}
     ${(() => {
-      const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry, item), can = dueAmt > 0.005 && ruleFor(item.key) === 'aside' && ((S.curYm && S.ym < S.curYm) || showSummary() === 'now');
+      const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry, item), win = (S.curYm && S.ym < S.curYm) || showSummary() === 'now', isAside = ruleFor(item.key) === 'aside', can = dueAmt > 0.005 && win;
       if (d) return `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(d.amt)}</b> · ${esc(d.day)}${item.carry > 0.005 ? `<small style="display:block">בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></small>` : ''}</span><button class="lnk" data-act="undepo" data-k="${esc(item.key)}">ביטול</button></div>`;
-      return can ? `<div class="dpbox"><p class="why">מכיוון שלא משתמשים בסעיף הזה בכל חודש, מומלץ להעביר את היתרה לחשבון נפרד, כדי שתישמר עד שתצטרכו אותה.<br><br>ההפקדה לא נחשבת הוצאה: הכסף נשאר שלך ומופיע בחודש הבא ב"נשאר".${item.carry > 0.005 ? `<br><br><b>בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></b> אחרי ההפקדה (<span class="num">${fmt(item.carry)}</span> מחודשים קודמים ועוד <span class="num">${fmt(dueAmt)}</span> מהחודש).` : ''}</p><button class="chk" data-act="depo" data-k="${esc(item.key)}" data-v="${Math.round(dueAmt * 100) / 100}">${icon('coins')}הפקדתי <b class="num">${fmt(dueAmt)}</b></button></div>` : '';
+      return can ? `<div class="dpbox"><p class="why"><b>מומלץ לשים בצד את מה שנשאר</b><br>סמני "הפקדתי" רק אחרי שהעברת בפועל.${isAside && item.carry > 0.005 ? `<br><br><b>בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></b> אחרי ההפקדה (<span class="num">${fmt(item.carry)}</span> מחודשים קודמים ועוד <span class="num">${fmt(dueAmt)}</span> מהחודש).` : ''}</p><button class="chk" data-act="${isAside ? 'depo' : 'depoAside'}" data-k="${esc(item.key)}" data-v="${Math.round(dueAmt * 100) / 100}">${icon('coins')}הפקדתי <b class="num">${fmt(dueAmt)}</b></button></div>` : '';
     })()}
     ${v.st === 'warn' ? '<div class="al amb" style="margin-top:12px">מתקרבת לתקרה</div>' : ''}</div>
   ${tagRows.length ? `<div class="secl">לפי תגית</div><div class="tgl">${tagRows.map(([t, a]) => `<button class="tr ${S.tagF === t ? 'on' : ''}" data-act="tagF" data-v="${esc(t)}"><div><span>${esc(t)}</span><span class="tp2"><b class="num">${fmt(a)}</b><em>${Math.round(item.spent > 0 ? a / item.spent * 100 : 0)}%</em></span></div><div class="ln"><i style="width:${a / mx * 100}%"></i></div></button>`).join('')}</div>` : ''}
@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.30 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.31 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
