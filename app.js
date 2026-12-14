@@ -402,7 +402,7 @@ const matchQ = (g, i, q) => !q || g.name.includes(q) || i.name.includes(q) || !!
 function groupHtml(g, isVar, q) {
   const gi = gInfo(g.name);
   return `<section class="cat" data-g="${esc(g.name)}" style="--c:${gi.c}">
-      <div class="ch"><span class="ci">${icon(gi.i)}</span><b>${esc(g.name)}</b>${q ? '' : `<span class="grip">${icon('draggable')}</span>`}</div>
+      <div class="ch"><span class="ci">${icon(gi.i)}</span><b>${esc(g.name)}</b><span class="gs" title="הוצאת החודש">${fmt(g.items.reduce((a, i) => a + (i.spent || 0), 0))}</span>${q ? '' : `<span class="grip">${icon('draggable')}</span>`}</div>
       <div class="sg" data-g="${esc(g.name)}">${g.items.map(i => card(i, isVar)).join('')}</div></section>`;
 }
 function loadingHtml() {
@@ -712,7 +712,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.23 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.24 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },

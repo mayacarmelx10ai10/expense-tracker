@@ -41,6 +41,8 @@ i[class^="ri-"]{font-style:normal;line-height:1}
 .ch{display:flex;align-items:center;gap:var(--s3);padding:0 var(--s1) var(--s3)}
 .ch .ci{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
 .ch b{font-size:17px;font-weight:700}
+.ch .gs{margin-right:auto;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.65);border-radius:999px;padding:3px 11px}
+.ch .gs+.grip{margin-right:0}
 .ch .grip{margin-right:auto;font-size:22px;opacity:.5;padding:var(--s1);cursor:grab;touch-action:none}
 .sg{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
 .sc{display:flex;flex-direction:column;background:rgba(255,255,255,.6);border-radius:18px;padding:var(--s3);text-align:right;cursor:pointer;min-width:0}
