@@ -583,7 +583,7 @@ function summaryScreen() {
   const negRow = r => `<div class="er negrow"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}</small></span><b class="num neg">${fmt(left(r))}</b></div>`;
   const askRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">נשאר ${fmt(left(r))}</small></span><div class="seg3"><button data-act="decide" data-k="${esc(r.key)}" data-v="carry">לגלגל</button><button data-act="decide" data-k="${esc(r.key)}" data-v="aside">לשים בצד</button></div></div>`;
   const line = (r, val, note) => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v">${note ? `<em>${note}</em>` : ''}<b class="num ${val < 0 ? 'neg' : ''}">${fmt(val)}</b></span></div>`;
-  const lineD = r => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v"><em>${tag(r)}</em><b class="num">${fmt(left(r))}</b>${toggle(r.key, left(r))}</span></div>`;
+  const lineD = r => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v"><em>${tag(r)}</em><b class="num">${fmt(left(r))}</b>${dep[r.key] ? toggle(r.key, left(r)) : `<button class="chk" data-act="depoAside" data-k="${esc(r.key)}" data-v="${rd(left(r))}">${icon('coins')}הפקדתי</button>`}</span></div>`;
   const acc = (title, n, html, cls, sub, open) => `<details class="acc ${cls || ''}"${open ? ' open' : ''}><summary><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${n}</b>${icon('arrow-down-s')}</summary><div class="accl">${html || '<p class="sp">אין</p>'}</div></details>`;
   const sec = (title, list, row, note) => list.length ? `<div class="secl">${title}</div><section class="sc2 eg sr">${note ? `<p class="sp" style="margin-top:0">${note}</p>` : ''}${list.map(row).join('')}</section>` : '';
   const showDeposit = asideRows.length || negAside.length || heldRows.length;
@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.29 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.30 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -1140,6 +1140,7 @@ async function act(a, t) {
     case 'dismissNew': LS.set('seenYm', S.curYm); render(); break;
     case 'summaryPrev': LS.set('seenYm', S.curYm); await load(prevMonth() || (S.month === 1 ? 12 : S.month - 1)); S.screen = 'summary'; window.scrollTo(0, 0); render(); break;
     case 'depo': { (S.deposits[S.ym] = S.deposits[S.ym] || {})[k] = { amt: Number(v), day: nowDay(), at: Date.now() }; LS.set('deposits', S.deposits); touchPrefs(); reloadSoon(); render(); break; }
+    case 'depoAside': (S.decisions[S.ym] = S.decisions[S.ym] || {})[k] = 'aside'; (S.deposits[S.ym] = S.deposits[S.ym] || {})[k] = { amt: Number(v), day: nowDay(), at: Date.now() }; LS.set('decisions', S.decisions); LS.set('deposits', S.deposits); touchPrefs(); reloadSoon(); render(); break;   // הפקדה מהרשימה: הסעיף עובר ל"לשים בצד" החודש
     case 'undepo': if (S.deposits[S.ym]) { delete S.deposits[S.ym][k]; LS.set('deposits', S.deposits); touchPrefs(); reloadSoon(); render(); } break;
     case 'decide': (S.decisions[S.ym] = S.decisions[S.ym] || {})[k] = v; LS.set('decisions', S.decisions); touchPrefs(); reloadSoon(); render(); break;
     case 'clearQ': { S.q = ''; const i = $('#hq'); if (i) { i.value = ''; i.focus(); } renderCats(); t.hidden = true; break; }
