@@ -482,7 +482,7 @@ function carryPanel(item) {
     ${m.carryIn ? `<div class="cmr"><span>הגיע מקודם</span><span class="num">${fmt(m.carryIn)}</span></div>` : ''}
     <div class="cmr"><span>הוצאתי</span><span class="num">${fmt(m.spent)}</span></div>
     ${m.entries.map(e => `<div class="cme"><span>${esc(String(e.dt).slice(8, 10) + '/' + String(e.dt).slice(5, 7))}${e.note ? ' · ' + esc(e.note) : ''}${(e.tags || []).length ? ' · ' + esc(e.tags.join(', ')) : ''}</span><span class="num">${fmt(e.amount)}</span></div>`).join('')}</div>`).join('') || '<p class="why">אין חודשים קודמים להצגה.</p>'}
-  <div class="cmr tot"><b>${heldBefore(item.key, item.carry, item) > 0.005 ? 'בצד, לסעיף הזה' : ruleFor(item.key) === 'aside' ? 'בצד, לסעיף הזה' : 'מגולגל לחודש הזה'}</b><b class="num">${fmt(d.total)}</b></div></div>`;
+  <div class="cmr tot"><b>${ruleFor(item.key) === 'aside' ? (heldBefore(item.key, item.carry, item) >= item.carry - 0.005 ? 'בצד, לסעיף הזה' : 'אמור להיות בצד, לסעיף הזה') : heldBefore(item.key, item.carry, item) > 0.005 ? 'בצד, לסעיף הזה' : 'מגולגל לחודש הזה'}</b><b class="num">${fmt(d.total)}</b></div></div>`;
 }
 
 function detail() {
@@ -505,7 +505,7 @@ function detail() {
     <div class="ln thick"><i style="width:${v.st === 'over' ? 100 : Math.min(100, eff > 0 ? item.spent / eff * 100 : (item.spent > 0 ? 100 : 0))}%;background:${v.st === 'over' ? 'var(--pink)' : 'var(--ink)'}"></i></div>
     ${item.carry ? `<p class="cx">${item.carry > 0 && heldBefore(item.key, item.carry, item) > 0.005 ? `הופקדו <span class="num">${fmt(heldBefore(item.key, item.carry, item))}</span> בחשבון הנפרד מחודשים קודמים. הם לא מתגלגלים, והם שמורים לסעיף הזה.` : item.carry > 0 ? ruleFor(item.key) === 'aside' ? ((S.deposits[S.ym] || {})[item.key] ? `נשארו <span class="num">${fmt(item.carry)}</span> מהחודש הקודם, והם בצד.` : `נשארו <span class="num">${fmt(item.carry)}</span> מהחודש הקודם. עוד לא סימנת שהפקדת אותם בצד.`) : `נשארו <span class="num">${fmt(item.carry)}</span> מהחודש הקודם, והם התווספו לתקציב החודש.` : `היה חוסר של <span class="num">${fmt(-item.carry)}</span> בחודש הקודם, והוא הופחת מהתקציב החודש.`}</p>` : ''}
     ${left < 0 && ruleFor(item.key) === 'aside' ? '<p class="cx neg">הסעיף בחריגה, ולכן אי אפשר להפקיד. ההפקדה תחכה עד שיהיה פלוס.</p>' : ''}
-    <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<button class="cdet ${S.carryV && S.carryV.key === item.key && S.carryV.month === S.month ? 'on' : ''}" data-act="carryOpen" data-k="${esc(item.key)}"><small>${heldBefore(item.key, item.carry, item) > 0.005 ? 'בצד' : ruleFor(item.key) === 'aside' && item.carry > 0 ? 'בצד' : 'מגולגל'} ${icon('arrow-down-s')}</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></button>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
+    <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<button class="cdet ${S.carryV && S.carryV.key === item.key && S.carryV.month === S.month ? 'on' : ''}" data-act="carryOpen" data-k="${esc(item.key)}"><small>${ruleFor(item.key) === 'aside' && item.carry > 0 ? (heldBefore(item.key, item.carry, item) >= item.carry - 0.005 ? 'בצד' : 'אמור להיות בצד') : heldBefore(item.key, item.carry, item) > 0.005 ? 'בצד' : 'מגולגל'} ${icon('arrow-down-s')}</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></button>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
     ${carryPanel(item)}
     ${(() => {
       const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry, item), win = (S.curYm && S.ym < S.curYm) || showSummary() === 'now', isAside = ruleFor(item.key) === 'aside', can = dueAmt > 0.005 && win;
@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.38 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.39 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
