@@ -658,3 +658,8 @@ button:not([disabled]):active,.btn:not([disabled]):active{transform:scale(.96);f
 .cmr,.cme{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:2px 0}.cme{font-size:13px;color:var(--ink-2);padding-inline-start:12px}.cmr.tot{border-top:1px solid var(--line,#e8e2d6);margin-top:6px;padding-top:8px}
 
 .secs{display:flex;justify-content:flex-start;align-items:baseline;gap:10px}.secs b{font-size:15px;color:var(--ink)}
+/* בלי ירוק בהפקדות: טקסט בצבע הרגיל, והפקדה שבוצעה בחול */
+.dpbox b,.dpbox:not(.done) .chk b{color:var(--ink)}
+.dpbox.done,.dpbox.done b,.dpbox.done .lnk,.dpbox.done>i{color:var(--ink)}
+.dpbox.done{background:var(--sand)}
+.chk.on{background:var(--sand);border-color:var(--line);color:var(--ink)}
