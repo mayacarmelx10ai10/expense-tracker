@@ -510,7 +510,7 @@ function detail() {
     ${(() => {
       const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry, item), win = (S.curYm && S.ym < S.curYm) || showSummary() === 'now', isAside = ruleFor(item.key) === 'aside', can = dueAmt > 0.005 && win;
       if (d) return `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(d.amt)}</b> · ${esc(d.day)}${item.carry > 0.005 ? `<small style="display:block">בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></small>` : ''}</span><button class="lnk" data-act="undepo" data-k="${esc(item.key)}">ביטול</button></div>`;
-      return can ? `<div class="dpbox"><p class="why"><b>מומלץ להעביר את הכסף לחשבון נפרד עד שיידרש, כדי שלא יתערבב עם ההוצאות השוטפות.</b><br><br><b>בצד עכשיו: <span class="num">${fmt(heldBefore(item.key, item.carry, item))}</span></b><br>לחיצה על "הפקדתי" מוסיפה <span class="num">${fmt(dueAmt)}</span>, ואז יהיו בצד <span class="num">${fmt(left)}</span>.<br>סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="${isAside ? 'depo' : 'depoAside'}" data-k="${esc(item.key)}" data-v="${Math.round(dueAmt * 100) / 100}">${icon('coins')}הפקדתי <b class="num">${fmt(dueAmt)}</b></button></div>` : '';
+      return can ? `<div class="dpbox"><p class="why"><b>מומלץ להעביר את הכסף לחשבון נפרד עד שיידרש, כדי שלא יתערבב עם ההוצאות השוטפות.</b><br><br><b>בצד עכשיו: <span class="num">${fmt(heldBefore(item.key, item.carry, item))}</span></b><br>סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="${isAside ? 'depo' : 'depoAside'}" data-k="${esc(item.key)}" data-v="${Math.round(dueAmt * 100) / 100}">${icon('coins')}הפקדתי <b class="num">${fmt(dueAmt)}</b></button></div>` : '';
     })()}
     ${v.st === 'warn' ? '<div class="al amb" style="margin-top:12px">מתקרבת לתקרה</div>' : ''}</div>
   ${tagRows.length ? `<div class="secl">לפי תגית</div><div class="tgl">${tagRows.map(([t, a]) => `<button class="tr ${S.tagF === t ? 'on' : ''}" data-act="tagF" data-v="${esc(t)}"><div><span>${esc(t)}</span><span class="tp2"><b class="num">${fmt(a)}</b><em>${Math.round(item.spent > 0 ? a / item.spent * 100 : 0)}%</em></span></div><div class="ln"><i style="width:${a / mx * 100}%"></i></div></button>`).join('')}</div>` : ''}
@@ -575,7 +575,7 @@ function summaryScreen() {
   const amt = n => `<b class="num">${fmt(Math.abs(n))}</b>`;
   const rd = n => Math.round(n * 100) / 100;
   const toggle = (key, val) => { const d = dep[key]; return d ? `<button class="chk on" data-act="undepo" data-k="${esc(key)}" aria-label="ביטול סימון">${icon('check')}הופקד · ${esc(d.day)}</button>` : `<button class="chk" data-act="depo" data-k="${esc(key)}" data-v="${rd(val)}">${icon('coins')}הפקדתי</button>`; };
-  const depRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}${r.carry > 0.005 ? (r.spent > r.budget + 0.005 ? ' · משכת מהחשבון הנפרד, מפקידים מחדש את מה שנשאר' : ` · בצד עכשיו ${fmt(heldBefore(r.key, r.carry, r))}, ואז יהיו בצד ${fmt(left(r))}`) : ''}</small></span><div class="dpr">${amt(dep[r.key] ? dep[r.key].amt : due(r))}${toggle(r.key, due(r))}</div></div>`;
+  const depRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}${r.carry > 0.005 ? (r.spent > r.budget + 0.005 ? ' · משכת מהחשבון הנפרד, מפקידים מחדש את מה שנשאר' : ` · בצד עכשיו ${fmt(heldBefore(r.key, r.carry, r))}`) : ''}</small></span><div class="dpr">${amt(dep[r.key] ? dep[r.key].amt : due(r))}${toggle(r.key, due(r))}</div></div>`;
   const carryBox = !bigCarry ? '' : dep._carry
     ? `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(dep._carry.amt)}</b> · ${esc(dep._carry.day)}</span><button class="lnk" data-act="undepo" data-k="_carry">ביטול</button></div>`
     : `<div class="dpbox"><p class="why"><b>מומלץ להעביר את הכסף לחשבון נפרד עד שיידרש, כדי שלא יתערבב עם ההוצאות השוטפות.</b><br><br>סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="depo" data-k="_carry" data-v="${rd(carryPos)}">${icon('coins')}הפקדתי <b class="num">${fmt(carryPos)}</b></button></div>`;
@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.37 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.38 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
