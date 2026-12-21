@@ -19,7 +19,7 @@ const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad2 = n => String(n).padStart(2, '0');
-const fmt = n => S.hideAmt ? '₪•••' : (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US');   // S.hideAmt: הגדרה למכשיר הזה, מסתירה סכומים
+const fmt = n => (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US');   // S.hideAmt: הגדרה למכשיר הזה, מסתירה את סכום הקטגוריה ליד הכותרת
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* מצב פרטי */ } }
@@ -402,7 +402,7 @@ const matchQ = (g, i, q) => !q || g.name.includes(q) || i.name.includes(q) || !!
 function groupHtml(g, isVar, q) {
   const gi = gInfo(g.name);
   return `<section class="cat" data-g="${esc(g.name)}" style="--c:${gi.c}">
-      <div class="ch"><span class="ci">${icon(gi.i)}</span><b>${esc(g.name)}</b><span class="gs" title="הוצאת החודש">${fmt(g.items.reduce((a, i) => a + (i.spent || 0), 0))}</span>${q ? '' : `<span class="grip">${icon('draggable')}</span>`}</div>
+      <div class="ch"><span class="ci">${icon(gi.i)}</span><b>${esc(g.name)}</b>${S.hideAmt ? '' : `<span class="gs" title="הוצאת החודש">${fmt(g.items.reduce((a, i) => a + (i.spent || 0), 0))}</span>`}${q ? '' : `<span class="grip">${icon('draggable')}</span>`}</div>
       <div class="sg" data-g="${esc(g.name)}">${g.items.map(i => card(i, isVar)).join('')}</div></section>`;
 }
 function loadingHtml() {
@@ -683,9 +683,9 @@ function settings() {
   </section>
 
   <section class="sc2">
-    <div class="sh2">${icon('eye')}<b>הצגת סכומים</b></div>
-    <p class="sp">אפשר להסתיר את הסכומים במסכים, ולהציג במקומם ₪•••. ההגדרה חלה רק על המכשיר הזה, והגיליון לא משתנה.</p>
-    <div class="brow"><button class="btn sm ${S.hideAmt ? 'o' : ''}" data-act="showAmt">להראות סכומים</button><button class="btn sm ${S.hideAmt ? '' : 'o'}" data-act="hideAmt">להסתיר סכומים</button></div>
+    <div class="sh2">${icon('eye')}<b>הצגת סכומי קטגוריה</b></div>
+    <p class="sp">ליד שם כל קטגוריה מופיע סכום ההוצאות שלה החודש. אפשר להציג אותו או להסתיר. ההגדרה חלה רק על המכשיר הזה.</p>
+    <div class="brow"><button class="btn sm ${S.hideAmt ? 'o' : ''}" data-act="showAmt">הצג</button><button class="btn sm ${S.hideAmt ? '' : 'o'}" data-act="hideAmt">הסתר</button></div>
   </section>
 
   <section class="sc2">
@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.39 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.40 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
