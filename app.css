@@ -321,6 +321,8 @@ input,select,textarea{color:var(--ink)}
 .sc .am span,.dstats small{color:var(--ink-2)}
 .nav{bottom:max(8px,calc(var(--safe-b) - 14px))}
 #app{padding-bottom:calc(96px + var(--safe-b))}
+/* רקע אטום מתחת לניווט הצף, כדי שהשורות לא ייראו מאחוריו ומתחתיו */
+#app:has(.nav)::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(max(8px,var(--safe-b) - 14px) + 84px);background:linear-gradient(to top,var(--bg) calc(100% - 20px),transparent);z-index:9;pointer-events:none}
 .cr{font-size:12px;color:var(--ink-2);margin-top:2px;font-weight:600}.cr.neg{color:var(--pt)}
 .dstats.c3{grid-template-columns:1fr 1fr 1fr}.dstats.c3 b{font-size:16px}
 
@@ -662,3 +664,8 @@ button:not([disabled]):active,.btn:not([disabled]):active{transform:scale(.96);f
 .dpbox.done,.dpbox.done b,.dpbox.done .lnk,.dpbox.done>i{color:var(--ink)}
 .dpbox.done{background:var(--sand)}
 .chk.on{background:var(--sand);border-color:var(--line);color:var(--ink)}
+
+/* כותרות מודגשות, כדי שיהיה קל לסרוק את העמוד */
+.acc summary,.acc .accb{font-size:18px;font-weight:800}
+.acc summary b,.acc .accb b{font-weight:800}
+.secl{font-size:16px;font-weight:800;color:var(--ink)}
