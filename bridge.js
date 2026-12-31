@@ -317,6 +317,26 @@
     cache.snaps = cache.snaps || {}; cache.snaps[ym] = live;
     return live;
   }
+  /* מעדכן את עותק התקציב של החודש הנוכחי בגיליון, כשהתקציב באפליקציה שונה ממה שנשמר (שינוי בסעיף בלי הוצאות, או סעיף חדש) */
+  async function saveSnapChanges(mod, ym, b) {
+    const diff = [];
+    [['fixed', mod.fixed.list, b.fixed], ['var', mod.variable.list, b.variable]].forEach(([p, list, vals]) => list.forEach((it, i) => {
+      if (it.gone) return;
+      const saved = cache.snaps[ym][p === 'var' ? 'variable' : 'fixed'][i] || 0;
+      if (Math.abs((vals[i] || 0) - saved) > 0.005) diff.push({ key: p + ':' + it.n, it: it, val: vals[i] || 0, p: p, i: i });
+    }));
+    if (!diff.length) return;
+    try {
+      const rows = await getVals(q(SHEETS.SNAP) + '!A2:F5000'), add = [];
+      for (const d of diff) {
+        const at = rows.findIndex(r => Number(r[0]) === ym && String(r[1]) === d.key);
+        if (at >= 0) await putVals(q(SHEETS.SNAP) + '!E' + (at + 2), [[d.val]], 'RAW');
+        else if (d.val > 0) add.push([ym, d.key, d.it.group, d.it.name, d.val, b.col]);
+      }
+      if (add.length) await appendVals(SHEETS.SNAP, add);
+      diff.forEach(d => { cache.snaps[ym][d.p === 'var' ? 'variable' : 'fixed'][d.i] = d.val; if (d.val > 0) cache.snaps[ym].has[d.key] = true; });
+    } catch (e) { /* אין הרשאת כתיבה: האפליקציה עדיין מציגה את התקציב החדש */ }
+  }
   async function budgets(mod, ym) {
     const frozen = mod.v2 ? ym < curYm(mod) : ym <= curYm(mod);   // בקובץ החדש החודש הנוכחי נשאר חי עד ששינוי תקציב מתגלה (syncSeen)
     let b = frozen ? await snapshotIfMissing(mod, ym) : null;
@@ -326,6 +346,7 @@
       b = Object.assign({}, b, { fixed: b.fixed.slice(), variable: b.variable.slice() });
       mod.fixed.list.forEach((it, i) => { if (it.gone) return; const sp = ((sums.fixed[mo] || [])[it.n]) || 0; if (!b.has['fixed:' + it.n] || sp === 0) b.fixed[i] = live.fixed[i]; });
       mod.variable.list.forEach((it, i) => { if (it.gone) return; const sp = (((sums.variable[mo] || [])[it.n]) || [0]).reduce((a, x) => a + x, 0); if (!b.has['var:' + it.n] || sp === 0) b.variable[i] = live.variable[i]; });
+      await saveSnapChanges(mod, ym, b);   // גם בלשונית עצמה, כדי שעמודת החודש בגיליון תציג את התקציב החדש
     }
     if (!b) b = liveBudgets(mod, mod.v2 ? null : await colHistory(), ym);
     b.frozen = !!(frozen || (mod.v2 && ym === curYm(mod) && cache.snaps && cache.snaps[ym]));
