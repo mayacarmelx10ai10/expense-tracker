@@ -26,7 +26,7 @@ const LS = {
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const searchField = (id, ph, val, act, type) => `<div class="field srch"><i class="ri-search-line"></i><input id="${id}" type="${type || 'search'}" placeholder="${ph}" autocomplete="off" value="${esc(val)}"><button class="clr" data-act="${act}" aria-label="ניקוי החיפוש" ${val ? '' : 'hidden'}><i class="ri-close-circle-fill"></i></button></div>`;
-const icon = n => `<i class="ri-${n}-fill"></i>`;
+const icon = n => n === 'coins' || n === 'money-dollar-circle' ? '<i class="ils" aria-hidden="true">₪</i>' : `<i class="ri-${n}-fill"></i>`;   // כסף מסומן ב-₪ ולא ב-$
 const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const parseDT = s => { const m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(s); return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); };
 // חודש פיננסי: אם החודש מתחיל ביום 10, ה-5 בפברואר שייך לינואר.
@@ -723,7 +723,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.43 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.44 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
