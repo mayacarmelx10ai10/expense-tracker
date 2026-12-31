@@ -583,7 +583,7 @@ function summaryScreen() {
   const carryBox = !bigCarry ? '' : dep._carry
     ? `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(dep._carry.amt)}</b> · ${esc(dep._carry.day)}</span><button class="lnk" data-act="undepo" data-k="_carry">ביטול</button></div>`
     : `<div class="dpbox"><p class="why"><b>מומלץ להעביר את הכסף לחשבון נפרד עד שיידרש, כדי שלא יתערבב עם ההוצאות השוטפות.</b><br><br>סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="depo" data-k="_carry" data-v="${rd(carryPos)}">${icon('coins')}הפקדתי <b class="num">${fmt(carryPos)}</b></button></div>`;
-  const heldRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)} · ${r.carry > 0.005 && r.spent > r.budget + 0.005 ? `הוצאת ${fmt(r.spent - r.budget)} יותר מהתקציב, ומשכת אותם מהחשבון הנפרד` : 'לא מופקד כלום החודש'}</small></span><div class="dpr"><span class="ea">בחשבון הנפרד</span>${amt(left(r))}</div></div>`;
+  const heldRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}${r.carry > 0.005 && r.spent > r.budget + 0.005 ? ` · הוצאת ${fmt(r.spent - r.budget)} יותר מהתקציב, ומשכת אותם מהחשבון הנפרד` : ''}</small></span><div class="dpr"><span class="ea">בחשבון הנפרד</span>${amt(left(r))}</div></div>`;
   const negRow = r => `<div class="er negrow"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}</small></span><b class="num neg">${fmt(left(r))}</b></div>`;
   const askRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">נשאר ${fmt(left(r))}</small></span><div class="seg3"><button data-act="decide" data-k="${esc(r.key)}" data-v="carry">לגלגל</button><button data-act="decide" data-k="${esc(r.key)}" data-v="aside">לשים בצד</button></div></div>`;
   const line = (r, val, note) => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v">${note ? `<em>${note}</em>` : ''}<b class="num ${val < 0 ? 'neg' : ''}">${fmt(val)}</b></span></div>`;
@@ -600,7 +600,7 @@ function summaryScreen() {
     ${acc('הוצאו פחות מהמתוכנן', under.length, under.map(r => line(r, left(r), tag(r))).join(''))}
     <div class="acc x${S.unspOpen ? ' open' : ''}"><button class="accb" data-act="tgacc" aria-expanded="${!!S.unspOpen}"><span>נשאר כסף שלא הוצא<small>לא כולל מה שהופקד בצד</small></span><b class="num">${fmt(unspent)}</b>${icon('arrow-down-s')}</button>${carryBox}<div class="accl">${notAside.map(r => lineD(r)).join('') || '<p class="sp">אין</p>'}</div></div>
   </section>
-  ${showDeposit ? `<div class="secl">כסף שנשאר בסעיפים שבחרת לשים בצד</div><section class="sc2 eg sr">${asideRows.length ? `<p class="sp">הפקדה לא נחשבת הוצאה: היא רק מונעת מהכסף להתערבב בשוטף, והיתרה ממשיכה לחודש הבא. סמני אחרי שהפקדת בפועל.</p>${asideRows.map(depRow).join('')}` : ''}${heldRows.length ? `<p class="sp">אין מה להפקיד החודש בסעיפים האלה, אבל יש כסף בחשבון הנפרד.</p>${heldRows.map(heldRow).join('')}` : ''}${negAside.length ? `<p class="sp">הסעיפים האלה בחריגה. אי אפשר להפקיד מינוס, אז החוסר מתגלגל לחודש הבא וההפקדה תחכה עד שיהיה פלוס.</p>${negAside.map(negRow).join('')}` : ''}</section>` : ''}
+  ${showDeposit ? `<div class="secl">כסף שנשאר בסעיפים שבחרת לשים בצד</div><section class="sc2 eg sr">${asideRows.length ? `<p class="sp">הפקדה לא נחשבת הוצאה: היא רק מונעת מהכסף להתערבב בשוטף, והיתרה ממשיכה לחודש הבא. סמני אחרי שהפקדת בפועל.</p>${asideRows.map(depRow).join('')}` : ''}${heldRows.length ? `<p class="sp">סעיפים עם יתרה בצד, ללא תקציב נוסף החודש</p>${heldRows.map(heldRow).join('')}` : ''}${negAside.length ? `<p class="sp">הסעיפים האלה בחריגה. אי אפשר להפקיד מינוס, אז החוסר מתגלגל לחודש הבא וההפקדה תחכה עד שיהיה פלוס.</p>${negAside.map(negRow).join('')}` : ''}</section>` : ''}
   ${sec('צריך להחליט', askRows, askRow, 'מה לעשות עם מה שנשאר בסעיפים האלה.')}
   ${nav()}`;
 }
@@ -723,7 +723,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.44 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.45 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
