@@ -668,6 +668,8 @@
     const map = {}; p.sheets.forEach(s => { map[s[0]] = m[s[1]]; });
     const info = await api('', { params: { fields: 'sheets.protectedRanges.protectedRangeId' } });
     const dels = []; (info.sheets || []).forEach(s => (s.protectedRanges || []).forEach(r => dels.push({ deleteProtectedRange: { protectedRangeId: r.protectedRangeId } })));
+    // ביטול המיזוגים הישנים לפני הכול: אחרי הוספה או מחיקה של סעיף הם מתנגשים עם המיזוגים החדשים, וגם בולעים ערכים
+    await api(':batchUpdate', { method: 'POST', body: { requests: [W.ID.VAR, W.ID.FIXED].map(id => ({ unmergeCells: { range: { sheetId: map[id] } } })) } });
     // קודם כותבים מעל הקיים ורק אחר כך מנקים שאריות, כדי שאם משהו נעצר באמצע הלשוניות לא יישארו ריקות
     await api('/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: p.formulas } });
     for (const [title, view] of [[W.T.VAR, p.views.VAR], [W.T.FIXED, p.views.FIXED]]) {
