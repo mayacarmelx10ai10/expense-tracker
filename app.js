@@ -700,14 +700,14 @@ function settings() {
   </section>
 
   ${T('מתקדם, רק לפעמים')}
-  <details class="sc2 adv">
+  <details class="sc2 adv"${S.repairing || S.advOpen ? ' open' : ''}>
     <summary><span class="sh2" style="margin:0">${icon('tools')}<b>החלפה, ניתוק ושחזור</b></span></summary>
     <div class="advb">
       <p class="sp"><b>החלפת גיליון:</b> לחיבור לקובץ אחר, למשל אחרי שהתחלת תקופה חדשה או אם יש לך כמה קבצים.</p>
       <p class="sp"><b>הדבקת קישור:</b> לחיבור לגיליון שכבר חיברת פעם, אם הוא לא נמצא ברשימה.</p>
       <p class="sp"><b>ניתוק:</b> מנתק את האפליקציה מהגיליון במכשיר הזה. בגיליון עצמו כלום לא נמחק, ואפשר להתחבר אליו שוב.</p>
       <div class="brow">${Auth.ready() ? `<button class="btn sm o" data-act="start">החלפת גיליון</button><button class="btn sm o" data-act="pasteLink">הדבקת קישור</button><button class="btn sm danger" data-act="disconnect">ניתוק</button>` : ''}</div>
-      ${f2 ? `<hr class="advh"><p class="sp"><b>שחזור לברירת מחדל:</b> מחזיר את הנוסחאות, הלשוניות וההגנות של הגיליון למצב המקורי, אם נמחקו או נהרסו. <b>התקציב וההוצאות לא נמחקים.</b> רק שינויים שעשית ידנית בדפי "קבועות" ו"משתנות" יימחקו.</p><button class="btn sm o" data-act="repair">שחזור לברירת מחדל</button>` : ''}
+      ${f2 ? `<hr class="advh"><p class="sp"><b>שחזור לברירת מחדל:</b> מחזיר את הנוסחאות, הלשוניות וההגנות של הגיליון למצב המקורי, אם נמחקו או נהרסו. <b>התקציב וההוצאות לא נמחקים.</b> רק שינויים שעשית ידנית בדפי "קבועות" ו"משתנות" יימחקו.</p><button class="btn sm o" data-act="repair" ${S.repairing ? 'disabled' : ''}>${S.repairing ? '<i class="ri-loader-4-line busyi"></i> משחזרת, זה לוקח עד דקה…' : 'שחזור לברירת מחדל'}</button>` : ''}
     </div>
   </details>` : `
   ${T('חיבור')}
@@ -724,7 +724,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.52 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.53 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
@@ -1120,7 +1120,10 @@ async function act(a, t) {
     case 'copyLink': { try { await navigator.clipboard.writeText(k); toast('הקישור הועתק'); } catch (e) { toast('לא הצלחתי להעתיק'); } break; }
     case 'repair': {
       if (!confirm('לשחזר את הגיליון לברירת מחדל? התקציב וההוצאות לא נמחקים. שינויים ידניים בדפי קבועות ומשתנות יימחקו.')) break;
+      if (S.repairing) break;
+      S.repairing = true; S.advOpen = true; render();   // מיד רואים שזה עובד, ואי אפשר ללחוץ פעמיים
       try { await call('repair'); toast('הגיליון שוחזר'); } catch (err) { toast('השחזור לא הצליח: ' + err.message); }
+      S.repairing = false; render(); S.advOpen = false;
       break;
     }
     case 'newYear': {
