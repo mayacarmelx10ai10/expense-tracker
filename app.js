@@ -508,7 +508,7 @@ function detail() {
     <div class="dstats ${item.carry ? 'c3' : ''}"><div><small>התקציב</small><b class="num">${fmt(item.budget)}</b></div>${item.carry ? `<button class="cdet ${S.carryV && S.carryV.key === item.key && S.carryV.month === S.month ? 'on' : ''}" data-act="carryOpen" data-k="${esc(item.key)}"><small>${ruleFor(item.key) === 'aside' && item.carry > 0 ? (heldBefore(item.key, item.carry, item) >= item.carry - 0.005 ? 'בצד' : 'אמור להיות בצד') : heldBefore(item.key, item.carry, item) > 0.005 ? 'בצד' : 'מגולגל'} ${icon('arrow-down-s')}</small><b class="num">${item.carry > 0 ? '+' : '−'}${fmt(Math.abs(item.carry)).replace('−', '')}</b></button>` : ''}${left >= 0 ? `<div><small>נשאר</small><b class="num">${fmt(left)}</b></div>` : `<div class="ov"><small>חריגה</small><b class="num">${fmt(left)}</b></div>`}</div>
     ${carryPanel(item)}
     ${(() => {
-      const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry, item), win = (S.curYm && S.ym < S.curYm) || showSummary() === 'now', isAside = ruleFor(item.key) === 'aside', can = dueAmt > 0.005 && win;
+      const d = (S.deposits[S.ym] || {})[item.key], dueAmt = left - heldBefore(item.key, item.carry, item), win = (S.curYm && S.ym < S.curYm) || showSummary() === 'now', isAside = ruleFor(item.key) === 'aside', can = dueAmt >= MIN_DEPOSIT && win;
       if (d) return `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(d.amt)}</b> · ${esc(d.day)}${item.carry > 0.005 ? `<small style="display:block">בחשבון הנפרד אמורים להיות בסך הכול <span class="num">${fmt(left)}</span></small>` : ''}</span><button class="lnk" data-act="undepo" data-k="${esc(item.key)}">ביטול</button></div>`;
       return can ? `<div class="dpbox"><p class="why"><b>מומלץ להעביר את הכסף לחשבון נפרד עד שיידרש, כדי שלא יתערבב עם ההוצאות השוטפות.</b><br><br><b>בצד עכשיו: <span class="num">${fmt(heldBefore(item.key, item.carry, item))}</span></b><br>סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="${isAside ? 'depo' : 'depoAside'}" data-k="${esc(item.key)}" data-v="${Math.round(dueAmt * 100) / 100}">${icon('coins')}הפקדתי <b class="num">${fmt(dueAmt)}</b></button></div>` : '';
     })()}
@@ -556,6 +556,7 @@ function depToggle(key, val) {
   const d = (S.deposits[S.ym] || {})[key];
   return d ? `<button class="chk on" data-act="undepo" data-k="${esc(key)}" aria-label="ביטול סימון">${icon('check')}הופקד · ${esc(d.day)}</button>` : `<button class="chk" data-act="depo" data-k="${esc(key)}" data-v="${Math.round(val * 100) / 100}">${icon('coins')}הפקדתי</button>`;
 }
+const MIN_DEPOSIT = 20;   // על סכום קטן מזה אין טעם להציע להפקיד
 function summaryScreen() {
   const rows = summaryRows(), dep = S.deposits[S.ym] || {};
   const left = r => r.budget + (r.carry || 0) - r.spent;     // היתרה (או החוסר) מול התקציב של החודש, כולל מה שגולגל אליו
@@ -565,8 +566,8 @@ function summaryScreen() {
   const notAside = under.filter(r => r.rule !== 'aside');
   const unspent = notAside.reduce((a, r) => a + left(r), 0);
   const due = r => left(r) - heldBefore(r.key, r.carry, r);   // להפקדה: רק מה שחדש החודש, מה שהופקד קודם כבר בחשבון הנפרד
-  const asideRows = rows.filter(r => r.rule === 'aside' && due(r) > E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // לפי סדר האלף-בית
-  const heldRows = rows.filter(r => r.rule === 'aside' && left(r) > E && due(r) <= E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // אין מה להפקיד החודש, אבל יש כסף בחשבון הנפרד
+  const asideRows = rows.filter(r => r.rule === 'aside' && due(r) >= MIN_DEPOSIT).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // לפי סדר האלף-בית
+  const heldRows = rows.filter(r => r.rule === 'aside' && due(r) < MIN_DEPOSIT && heldBefore(r.key, r.carry, r) > E).sort((x, y) => x.name.localeCompare(y.name, 'he'));   // אין מה להפקיד החודש, אבל יש כסף בחשבון הנפרד
   const negAside = desc(rows.filter(r => r.rule === 'aside' && left(r) < -E), left);
   const askRows = desc(rows.filter(r => r.rule === 'ask' && left(r) > E), left);   // רק מי שבחרת עבורו "לשאול"
   const carryPos = rows.filter(r => r.rule === 'carry' && left(r) > E).reduce((a, r) => a + left(r), 0);
@@ -583,11 +584,11 @@ function summaryScreen() {
   const carryBox = !bigCarry ? '' : dep._carry
     ? `<div class="dpbox done">${icon('checkbox-circle')}<span>הופקד <b class="num">${fmt(dep._carry.amt)}</b> · ${esc(dep._carry.day)}</span><button class="lnk" data-act="undepo" data-k="_carry">ביטול</button></div>`
     : `<div class="dpbox"><p class="why"><b>מומלץ להעביר את הכסף לחשבון נפרד עד שיידרש, כדי שלא יתערבב עם ההוצאות השוטפות.</b><br><br>סמני "הפקדתי" רק אחרי שהעברת בפועל.</p><button class="chk" data-act="depo" data-k="_carry" data-v="${rd(carryPos)}">${icon('coins')}הפקדתי <b class="num">${fmt(carryPos)}</b></button></div>`;
-  const heldRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}${r.carry > 0.005 && r.spent > r.budget + 0.005 ? ` · הוצאת ${fmt(r.spent - r.budget)} יותר מהתקציב, ומשכת אותם מהחשבון הנפרד` : ''}</small></span><div class="dpr"><span class="ea">בחשבון הנפרד</span>${amt(left(r))}</div></div>`;
+  const heldRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}${r.carry > 0.005 && r.spent > r.budget + 0.005 ? ` · הוצאת ${fmt(r.spent - r.budget)} יותר מהתקציב, ומשכת אותם מהחשבון הנפרד` : ''}</small></span><div class="dpr"><span class="ea">בחשבון הנפרד</span>${amt(heldBefore(r.key, r.carry, r))}</div></div>`;
   const negRow = r => `<div class="er negrow"><span class="en2">${esc(r.name)}<small class="ea">${esc(r.group)}</small></span><b class="num neg">${fmt(left(r))}</b></div>`;
   const askRow = r => `<div class="er"><span class="en2">${esc(r.name)}<small class="ea">נשאר ${fmt(left(r))}</small></span><div class="seg3"><button data-act="decide" data-k="${esc(r.key)}" data-v="carry">לגלגל</button><button data-act="decide" data-k="${esc(r.key)}" data-v="aside">לשים בצד</button></div></div>`;
   const line = (r, val, note) => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v">${note ? `<em>${note}</em>` : ''}<b class="num ${val < 0 ? 'neg' : ''}">${fmt(val)}</b></span></div>`;
-  const lineD = r => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v"><em>${tag(r)}</em><b class="num">${fmt(left(r))}</b>${dep[r.key] ? toggle(r.key, left(r)) : `<button class="chk" data-act="depoAside" data-k="${esc(r.key)}" data-v="${rd(left(r))}">${icon('coins')}הפקדתי</button>`}</span></div>`;
+  const lineD = r => `<div class="al2"><span>${esc(r.name)}<small>${esc(r.group)}</small></span><span class="v"><em>${tag(r)}</em><b class="num">${fmt(left(r))}</b>${dep[r.key] ? toggle(r.key, left(r)) : left(r) >= MIN_DEPOSIT ? `<button class="chk" data-act="depoAside" data-k="${esc(r.key)}" data-v="${rd(left(r))}">${icon('coins')}הפקדתי</button>` : ''}</span></div>`;
   const acc = (title, n, html, cls, sub, open) => `<details class="acc ${cls || ''}"${open ? ' open' : ''}><summary><span>${title}${sub ? `<small>${sub}</small>` : ''}</span><b class="num">${n}</b>${icon('arrow-down-s')}</summary><div class="accl">${html || '<p class="sp">אין</p>'}</div></details>`;
   const sec = (title, list, row, note) => list.length ? `<div class="secl">${title}</div><section class="sc2 eg sr">${note ? `<p class="sp" style="margin-top:0">${note}</p>` : ''}${list.map(row).join('')}</section>` : '';
   const showDeposit = asideRows.length || negAside.length || heldRows.length;
@@ -723,7 +724,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.47 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.48 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
