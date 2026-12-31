@@ -167,7 +167,9 @@
       (isVar ? ['שבוע 1', 'שבוע 2', 'שבוע 3', 'שבוע 4', 'שבוע 5', 'יתרה'] : ['בפועל', 'יתרה']).forEach((l, j) => { grid[1][c0 + j] = l; });
       rows.forEach((r, i) => {
         const row = grid[first - 1 + i], R = first + i, key = IT + '!$' + RF.k + '$' + r.br;
-        const bud = 'IF(COUNTIFS(' + SN + '!$A:$A,' + ymc + ',' + SN + '!$B:$B,' + key + ')>0,SUMIFS(' + SN + '!$E:$E,' + SN + '!$A:$A,' + ymc + ',' + SN + '!$B:$B,' + key + '),N(' + IT + '!$' + RF.b + '$' + r.br + '))';
+        const bud = 'IF(COUNTIFS(' + SN + '!$A:$A,' + ymc + ',' + SN + '!$B:$B,' + key + ')>0,SUMIFS(' + SN + '!$E:$E,' + SN + '!$A:$A,' + ymc + ',' + SN + '!$B:$B,' + key + '),' +
+          // חודש שעבר שנשמר לו עותק תקציב והסעיף לא בו: הסעיף עוד לא היה קיים, ולכן אין לו תקציב
+          'IF(AND(' + ymc + '<YEAR(TODAY())*100+MONTH(TODAY()),COUNTIFS(' + SN + '!$A:$A,' + ymc + ')>0),0,N(' + IT + '!$' + RF.b + '$' + r.br + ')))';
         const sum = w => 'SUMIFS(' + LG + '!$F:$F,' + LG + '!$L:$L,' + key + ',' + LG + '!$I:$I,MOD(' + ymc + ',100)' + (w ? ',' + LG + '!$J:$J,' + w : '') + ')';
         const prev = mi > 0 ? col(c0) + R : '0';
         if (isVar) {
