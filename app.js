@@ -646,7 +646,7 @@ function eomScreen() {
 }
 function settings() {
   const live = isLive();
-  const when = S.lastSync ? new Date(S.lastSync).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+  const when = S.lastSync ? new Date(S.lastSync).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
   const c = S.budgetCfg, f2 = c && c.format === 2;
   const sheetUrl = live ? 'https://docs.google.com/spreadsheets/d/' + S.cfg.sheetId + '/edit' : '';
   const hasPin = !!PIN.get();
@@ -723,7 +723,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.46 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.47 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
