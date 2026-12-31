@@ -560,7 +560,7 @@ function summaryScreen() {
   const rows = summaryRows(), dep = S.deposits[S.ym] || {};
   const left = r => r.budget + (r.carry || 0) - r.spent;     // היתרה (או החוסר) מול התקציב של החודש, כולל מה שגולגל אליו
   const E = 0.005, desc = (list, f) => list.slice().sort((x, y) => Math.abs(f(y)) - Math.abs(f(x)));   // מהסכום הגדול לקטן
-  const over = desc(rows.filter(r => left(r) < -E), left), under = desc(rows.filter(r => left(r) > E), left);
+  const over = desc(rows.filter(r => left(r) < -E), left), under = desc(rows.filter(r => Math.round(left(r)) >= 1), left);   // שארית של אגורות מוצגת כ-₪0, ולכן לא מופיעה
   const tag = r => ({ carry: 'מתגלגל', aside: 'לשים בצד', ask: 'לשאול' }[r.rule] || 'לא נבחר');
   const notAside = under.filter(r => r.rule !== 'aside');
   const unspent = notAside.reduce((a, r) => a + left(r), 0);
@@ -719,7 +719,7 @@ function settings() {
 }
 
 /* ---------- נעילה: יציאה מהתקציב בלי לנתק את הגיליון ---------- */
-const APP_VERSION = /*v*/'10.40 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
+const APP_VERSION = /*v*/'10.41 · 1.12';   // מתעדכן בכל שחרור, כדי לראות בטלפון שהגרסה החדשה נטענה
 const PIN = {
   get() { return LS.get('pin', null); },
   async hash(pin, salt) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); },
