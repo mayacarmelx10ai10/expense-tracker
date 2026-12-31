@@ -668,8 +668,11 @@
     const map = {}; p.sheets.forEach(s => { map[s[0]] = m[s[1]]; });
     const info = await api('', { params: { fields: 'sheets.protectedRanges.protectedRangeId' } });
     const dels = []; (info.sheets || []).forEach(s => (s.protectedRanges || []).forEach(r => dels.push({ deleteProtectedRange: { protectedRangeId: r.protectedRangeId } })));
-    await api('/values:batchClear', { method: 'POST', body: { ranges: [q(W.T.VAR) + '!A1:DZ300', q(W.T.FIXED) + '!A1:DZ300'] } });
+    // קודם כותבים מעל הקיים ורק אחר כך מנקים שאריות, כדי שאם משהו נעצר באמצע הלשוניות לא יישארו ריקות
     await api('/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'USER_ENTERED', data: p.formulas } });
+    for (const [title, view] of [[W.T.VAR, p.views.VAR], [W.T.FIXED, p.views.FIXED]]) {
+      try { await api('/values:batchClear', { method: 'POST', body: { ranges: [q(title) + '!A' + (view.grid.length + 1) + ':DZ300'] } }); } catch (e) { /* אין שורות מתחת לטבלה */ }
+    }
     await api('/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data: p.raw } });
     const reqs = swapIds(W.formatRequests(p), map);
     await api(':batchUpdate', { method: 'POST', body: { requests: dels.concat(reqs) } });
