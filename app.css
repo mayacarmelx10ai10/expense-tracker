@@ -671,3 +671,4 @@ button:not([disabled]):active,.btn:not([disabled]):active{transform:scale(.96);f
 .secl{font-size:16px;font-weight:800;color:var(--ink)}
 .ils{display:inline-flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;border-radius:50%;background:var(--ink-2);color:#fff;font-style:normal;font-weight:700;line-height:1;vertical-align:-.25em;flex:none}
 .ils::first-line{font-size:.8em}
+.subh{font-size:16px;font-weight:800;margin:var(--s4) 0 var(--s2);padding-top:var(--s3);border-top:1px solid var(--hair)}
